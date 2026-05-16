@@ -1,0 +1,307 @@
+# 搜索扇出 Playbook（Search Fan-out）
+
+当进入阶段 1（生成本周扫描计划）和阶段 2（建立事件池）时使用本文件。
+
+## 为什么需要强制扇出
+
+LLM 内置 web search 不会主动跑爬虫，只在被显式要求时执行查询；且查询会被自动归一化重写（query rewriting），把"商业航天 + 太空算力 + AI"这类交叉查询折叠成更通用的词，导致长尾事件丢失。
+
+太空算力位于"商业航天 × AI 算力 × 芯片 × 政策"四个垂直的交集。**单一查询词无法覆盖完整事件池。** 必须显式列出多条查询，按"垂直 × 时间 × 玩家 × 邻接"四维度并行扇出。
+
+核心原则：**覆盖优先，后置过滤（coverage over filtering）**。先把可能相关的事件全部捞回事件库，由阶段 3-4 的去重、评分、同心圆判断负责筛选；不要在搜索阶段就做相关性筛选。
+
+## 工具调度（WebSearch + WebFetch 三遍工作流）
+
+WebSearch 和 WebFetch 能力不同，必须配合使用，单用任何一个都会漏：
+
+| 工具 | 擅长 | 不擅长 |
+|---|---|---|
+| **WebSearch** | 用关键词宽召回，发现未知 URL | 只返回搜索结果摘要；非新闻型来源（GovInfo 法案原文、SEC EDGAR S-1 索引、FERC News、地方政府栏目）几乎召不回 |
+| **WebFetch** | 抓取已知 URL 的完整内容，能读栏目主页和原文 | 不能发现未知 URL；必须先有具体地址 |
+
+每次完整版周报，搜索阶段必须依次跑三个 Pass：
+
+### Pass A — WebSearch 发现层（覆盖宽）
+
+执行本文件维度 1-4 的 25+ 条结构化查询；命中的 URL 收集到候选清单。
+
+- 每条查询单独调用一次 WebSearch，不要把多条合并成一句宽查询。
+- 命中后**先不入事件库**，只记录 URL、标题、查询词、初步分类（板块/国家）。
+- 维度 4（GovInfo/FERC/SEC/FAA/CNInfo/SSE/SZSE/HKEXnews）建议用 `site:` 限定增强召回精度，但召回率仍有限——这正是为什么需要 Pass B。
+
+### Pass B — WebFetch 主动扫描层（深度强）
+
+对 `source_map.csv` 中所有 `tier = S_Core` 来源的栏目主页用 WebFetch 抓取，覆盖 Pass A 召不回的非新闻型来源。
+
+强制扫描的栏目主页清单（最少 15 个）：
+
+中国政策与官方：
+- `https://www.cnsa.gov.cn/n6758823/n6758838/index.html`（CNSA 新闻）
+- `https://www.miit.gov.cn/jgsj/xxhfzs/`（工信部信通司）
+- `https://www.ndrc.gov.cn/xxgk/jd/jd/`（发改委政策解读）
+- `https://www.gov.cn/zhengce/zuixin.htm`（中国政府网最新政策）
+- `http://www.sastind.gov.cn/`（国防科工局）
+
+中国交易所与上市公司：
+- `http://www.cninfo.com.cn/new/disclosure/stock`（巨潮资讯）
+- `http://www.sse.com.cn/disclosure/`（上交所）
+- `https://www.szse.cn/disclosure/`（深交所）
+- `https://www.hkexnews.hk/`（港交所披露）
+
+美国政府与立法：
+- `https://www.govinfo.gov/app/collection/bills`（GovInfo 法案）
+- `https://www.congress.gov/search?q=&searchResultViewType=expanded`（Congress.gov 法案搜索）
+- `https://www.federalregister.gov/`（Federal Register）
+- `https://www.ferc.gov/news-events/news`（FERC 新闻）
+- `https://www.faa.gov/space/news_updates`（FAA AST）
+- `https://www.fcc.gov/news-events`（FCC 新闻）
+
+美国国防与航天：
+- `https://www.ssc.spaceforce.mil/Newsroom`（SSC 新闻）
+- `https://www.sda.mil/news/`（SDA 新闻）
+- `https://www.darpa.mil/news`（DARPA 新闻）
+- `https://www.nasa.gov/news/`（NASA 新闻中心）
+- `https://www.nro.gov/news-media-featured-stories/`（NRO 新闻）
+
+美国融资与公告：
+- `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&type=S-1&dateb=&owner=include&count=40`（SEC EDGAR S-1）
+- `https://www.prnewswire.com/news-releases/news-releases-list/?category=23300`（PR Newswire 太空板块）
+- `https://www.globenewswire.com/`（GlobeNewswire）
+
+行业垂直媒体：
+- `https://spacenews.com/`
+- `https://spaceflightnow.com/`
+- `https://payloadspace.com/`
+
+WebFetch 用法：
+
+- 每个栏目主页用一次 WebFetch，prompt 里告诉它"提取本周时间窗口 `[start, end]` 内的标题、链接、日期"。
+- 命中后把候选 URL/标题加入候选清单，与 Pass A 的命中合并去重。
+- 每周第一次跑 skill 时，可只扫这 15 个核心栏目；后续如某周事件密度高，可把 `tier = A_Active` 来源的栏目主页也加入扫描（约 50-80 个）。
+
+### Pass C — WebFetch 验证层（精度高）
+
+对 Pass A + Pass B 合并去重后的候选 URL，逐个用 WebFetch 抓原文：
+
+- 提取确切日期、金额、机构、标题、关键事实，写入事件库。
+- 检验事件 `date` 是否落在本周时间窗口闭区间内；不在的剔除（除非用户已确认延迟披露规则）。
+- 标记主来源 + secondary_sources。
+- 记录 `source_tier`（参考 source_map.csv）。
+
+### 三 Pass 命中合并规则
+
+- 同一事件被 Pass A 和 Pass B 都命中：保留 Pass B 来源（通常是官方/交易所/Newswire），Pass A 命中作为发现路径记录。
+- 同一事件 Pass C 验证时发现 URL 失效或内容与摘要不符：标记 `analyst_note`，找补充来源后再入库。
+- Pass A/B 没命中但用户/手工融资清单已提供的事件：直接进入 Pass C 验证。
+
+### 失败模式
+
+如果 Pass A 命中数低于 30 条 / Pass B 栏目命中数低于 20 条 / 合并去重后候选 URL 低于 50 条，说明覆盖不足。检查：
+
+- WebSearch 是否被自动归并；逐条复查实际查询字符串。
+- WebFetch 抓栏目主页时是否被反爬阻挡或重定向；改抓 RSS 或备用页面。
+- 是否漏跑维度 4 专用入口；强制补做。
+
+## 强制扇出要求（MANDATORY）
+
+每次生成完整版周报，搜索阶段必须满足以下下限。如果用户明确要求"轻量草稿"或"老板版速览"，可放宽到 50% 下限，但需在报告开头标明。
+
+| 维度 | 下限 |
+|---|---|
+| 总查询条数 | ≥ 25 条 |
+| 覆盖维度 1：垂直 × 国家 × 时间 | ≥ 8 条（中政/中科/中融/美政/美科/美融，每类至少 1 条；其中政策板块和融资板块至少 2 条） |
+| 覆盖维度 2：玩家驱动（公司/机构名 × 本周） | ≥ 8 条（覆盖核心玩家清单中至少 8 家） |
+| 覆盖维度 3：邻接触发（AI 算力、芯片、出口管制、电网/数据中心、D2D 并购等） | ≥ 5 条 |
+| 覆盖维度 4：立法 / 交易所 / 政府原文专用入口（GovInfo/FERC/SEC/FAA/Federal Register/CNInfo/SSE/SZSE/HKEXnews） | ≥ 4 条 |
+
+不允许把"商业航天周报 本周"这类宽泛查询当作单条覆盖；这只算"维度 1 中的 1 条"。每条查询都要有明确的国家/玩家/触发词锚点。
+
+## 维度 1：垂直 × 国家 × 时间
+
+把"国家 × 板块 × 时间窗口"展开成网格。`<window>` 替换为 ISO 周窗口，例如 `2026年4月13日 OR 4月14日 OR ... OR 4月19日`，或英文 `April 13 2026..April 19 2026`。
+
+中国政策（至少 2 条）：
+
+- `太空算力 政策 OR 工信部 OR 发改委 <window>`
+- `商业航天 安全监管 OR 准入 OR 标准 OR 央地协同 <window>`
+- `AI 算力 OR 智算 OR 数据中心 政策 OR 兑现 OR 补贴 OR 集群 <window>`
+- `卫星互联网 OR 低轨 政策 OR 频谱 OR 授权 <window>`
+
+中国科技：
+
+- `(力箭 OR 朱雀 OR 长征 OR 谷神星 OR 双曲线 OR 引力一号) 发射 OR 入轨 <window>`
+- `星载 AI OR 在轨计算 OR 遥感 AI OR 星上处理 <window>`
+- `(吉林一号 OR 高分 OR 千帆 OR 国网 OR GW 星座) 卫星 <window>`
+- `可重复使用 火箭 OR 复用 验证 OR 试验 <window>`
+
+中国融资：
+
+- `商业航天 融资 OR 中标 OR 并购 OR 科创债 OR 产业基金 <window>`
+- `AI 推理 芯片 融资 OR Pre-A OR 战略投资 <window>`
+- `(企查查 OR IT桔子 OR 投资界 OR 36氪) 商业航天 OR 太空 <window>`
+
+美国政策：
+
+- `(MATCH Act OR SCALE Act OR CHIPS) GovInfo <window>`
+- `(USSF OR SSC OR SDA OR NRO) award OR contract OR IDIQ <window>`
+- `(FERC OR DOE) data center OR large load OR interconnection <window>`
+- `(BIS OR Commerce) export controls OR entity list <window>`
+- `(FAA OR FCC) commercial space OR launch OR satellite OR D2D <window>`
+
+美国科技：
+
+- `(SpaceX OR Blue Origin OR Rocket Lab OR ULA OR Firefly) launch OR static fire OR mishap <window>`
+- `(NASA OR ISS OR JPL) experiment OR cargo OR payload <window>`
+- `(Vast OR Axiom OR Sierra Space) commercial space station <window>`
+- `(Ubotica OR Ramon.Space OR AMD Space OR Microchip Space) onboard AI OR processor <window>`
+- `(Orbital OR Starcloud OR Lonestar) space data center OR LEO compute <window>`
+- `(Planet OR Maxar OR BlackSky OR Capella OR ICEYE) imagery OR contract <window>`
+
+美国融资：
+
+- `(PR Newswire OR GlobeNewswire OR Business Wire) space OR satellite OR commercial space funding <window>`
+- `(SEC EDGAR) S-1 OR 8-K OR Form D space OR satellite <window>`
+- `(Crunchbase OR PitchBook) space tech OR aerospace funding <window>`
+- `(Cerebras OR SambaNova OR Groq OR Tenstorrent) IPO OR funding OR S-1 <window>`
+
+跨国/国际（至少 1 条）：
+
+- `(ESA OR JAXA OR ISRO OR UKSA) cooperation OR partnership commercial <window>`
+
+## 维度 2：玩家驱动（公司 × 本周）
+
+每周从下面"核心玩家清单"中至少抽 8 家做单独查询：`"<公司名>" news OR press <window>`。新公司若两周内出现高相关信号，加入清单并在 `信息源地图更新建议` 提议升级 Watch。
+
+清单按价值密度排序，前 12 家几乎每周都应扫一次。
+
+中国侧：
+
+1. CASC / 中国航天科技集团
+2. CASIC / 中国航天科工集团
+3. 中国星网（China SatNet）
+4. 垣信卫星（SpaceSail，G60 千帆）
+5. 银河航天（GalaxySpace）
+6. 时空道宇（Geespace）
+7. 蓝箭航天（LandSpace）
+8. 中科宇航（CAS Space）
+9. 星河动力（Galactic Energy）
+10. 东方空间（Orienspace）
+11. 天兵科技（Space Pioneer）
+12. 长光卫星（吉林一号）
+13. 航天宏图（PIESAT）
+14. 中科星图（GEOVIS）
+15. 千乘探索 / ADA Space
+16. 微纳星空（MinoSpace）
+17. 国电高科（Guodian Gaoke）
+18. 行云集成电路
+19. 元川微 / 芯擎科技 / 朋熙半导体
+20. 清博空天 / 百灵航天
+
+美国侧：
+
+1. SpaceX
+2. Blue Origin
+3. Rocket Lab
+4. AST SpaceMobile
+5. Amazon Leo / Project Kuiper
+6. Globalstar
+7. Planet
+8. Maxar / Capella / BlackSky / ICEYE / Umbra / HawkEye 360
+9. Vast
+10. Axiom Space
+11. Sierra Space
+12. Loft Orbital
+13. Muon Space
+14. Ubotica
+15. Ramon.Space
+16. AMD Space / Microchip Space / BAE Systems Space Electronics / Frontgrade / CAES
+17. Turion Space / True Anomaly / Starfish Space / Scout Space / LeoLabs / Slingshot Aerospace
+18. Anduril Space / Astranis / Intuitive Machines / Quantum Space / Redwire
+19. Orbital / Starcloud / Lonestar Data Holdings
+20. Cerebras / Groq / SambaNova / Tenstorrent
+
+## 维度 3：邻接触发（不要因为"非主航道"漏掉）
+
+太空算力的关键间接信号常出现在邻接领域。以下触发词即使不命中"星上计算"，也要在事件池里保留至少候选行；后置由同心圆评分决定是否进正文：
+
+- AI 数据中心、AI Supercloud、AI 推理云
+- 数据中心电网接入、large load interconnection
+- AI 出口管制 / 算力总量 / cloud access controls
+- CPO / 光互连 / silicon photonics
+- 抗辐照 / radiation-hardened / space-grade
+- 国产 GPU / GPGPU / FPGA / AI ASIC
+- D2D / Direct-to-Cell / Direct-to-Device 并购与频谱
+- 量子加速 AI、AI 服务器
+- 卫星地面站 / 数据下行 / 星间激光链路
+
+## 维度 4：政府/交易所/立法专用入口
+
+这些来源不会被通用搜索召回，必须显式查询：
+
+| 入口 | 用途 | 推荐查询 |
+|---|---|---|
+| GovInfo (govinfo.gov) | 美国国会法案原文 | `site:govinfo.gov MATCH OR SCALE OR CHIPS OR space <window>` |
+| Congress.gov | 法案生命周期 | `site:congress.gov space OR semiconductor OR commercial space <window>` |
+| Federal Register | 行政规则草案 | `site:federalregister.gov satellite OR commercial space OR export controls <window>` |
+| FERC | 数据中心并网/电网 | `site:ferc.gov large load OR data center <window>` |
+| SEC EDGAR Full-text | S-1 / 8-K / Form D | `site:efts.sec.gov S-1 OR 8-K space OR satellite OR semiconductor <window>` |
+| FAA | 发射许可 / mishap | `site:faa.gov launch OR mishap OR investigation <window>` |
+| FCC | 卫星市场进入 / D2D | `site:fcc.gov satellite OR D2D OR direct-to-cell <window>` |
+| 巨潮资讯 (cninfo.com.cn) | 中国上市公司公告 | `site:cninfo.com.cn 商业航天 OR 卫星 OR 太空 <window>` |
+| 上交所 / 深交所 / 港交所 | 上市公司公告与并购 | `site:sse.com.cn OR site:szse.cn OR site:hkexnews.hk 卫星 OR 商业航天 <window>` |
+| CNSA / MIIT / NDRC / SASTIND | 中国部委原文 | `site:cnsa.gov.cn OR site:miit.gov.cn 商业航天 OR 太空算力 <window>` |
+| arXiv | 论文层信号 | `site:arxiv.org space compute OR onboard AI OR satellite inference <window>` |
+
+## 工作流程
+
+阶段 1（扫描计划）执行步骤：
+
+1. 把时间窗口归一为 ISO 起止日期与本周编号 `YYYY-Wxx`。
+2. 按"维度 1 + 维度 4"先生成 12-15 条结构化查询，全部进扫描清单。
+3. 把"维度 2"前 12 家公司做模板化查询追加。
+4. 视当周板块活跃度从"维度 3"补 5 条邻接查询。
+5. 在阶段日志中列出每条实际执行的查询词；用户可补加，但不能减。
+
+阶段 2（建立事件池）执行步骤：
+
+1. **覆盖优先**：所有命中的事件先全部进事件库，不在搜索阶段做相关性筛选。
+2. 标记 `source_discovery_flag = Yes` 的新发现来源。
+3. 进入阶段 3-4 的去重、评分、同心圆判断决定 S/A/B/C 与是否入正文。
+
+## 失败模式与排查
+
+如果某周事件总数明显低于历史均值（例如 < 50 条事件），需排查：
+
+- 查询是否被 LLM 折叠成更宽泛的词？显式打印每条实际执行的查询词回查。
+- 是否所有查询都返回了空结果？按维度 4 强制重新跑一次专用入口查询。
+- 是否同心圆边界判断过紧把候选事件丢在了搜索阶段？阶段 2 不应做相关性筛选，只在阶段 4 评分后剔除。
+- 美国融资是否只查了企查查/数据库未查 PR Newswire/GlobeNewswire/SEC EDGAR？强制补做维度 4。
+- 中文政策是否漏了央视/经济日报/上海经信委/国新办？维度 1 中追加 2-3 条带 `site:` 限定。
+
+## 进阶：subagent 并行扇出（可选）
+
+如果运行环境支持 subagent，可把维度 1-4 拆成 3-4 个并行 agent：
+
+- 政策 agent：维度 1 政策类 + 维度 4 立法入口。
+- 科技 agent：维度 1 科技类 + 维度 2 玩家清单 + arXiv。
+- 融资 agent：维度 1 融资类 + 维度 4 SEC/交易所 + 企查查导入。
+- 邻接 agent：维度 3 全部触发词。
+
+每个 subagent 独立扇出 5-8 条查询，把结果回送主 agent 合并。子 agent 上下文隔离避免主 agent 提前归并查询。
+
+## 检查清单
+
+阶段 1 结束时确认：
+
+- [ ] 实际执行查询条数 ≥ 25 条；
+- [ ] 维度 1/2/3/4 都各满足下限；
+- [ ] 玩家清单本周覆盖 ≥ 8 家；
+- [ ] 政府/立法/交易所专用入口至少跑了 4 次；
+- [ ] 把每条实际执行的查询词记入扫描日志（便于复盘和对比下周）。
+
+阶段 2 结束时确认：
+
+- [ ] 事件库总数较扫描日志一一对应，没有"搜到但没入库"的事件；
+- [ ] 美国融资单笔 ≥ 1 亿美元的并购/IPO 公告全部入库；
+- [ ] 立法事件（MATCH/SCALE/CHIPS 等）有 GovInfo 或 Congress.gov 主来源；
+- [ ] 美国大型科技事件（NASA/ISS/Falcon/Starlink/Vast/Blue Origin）有官方或 Spaceflight Now/SpaceNews 来源。
