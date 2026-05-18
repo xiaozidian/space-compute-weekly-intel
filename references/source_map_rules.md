@@ -2,9 +2,9 @@
 
 ## 信息源地图使用目的
 
-此信息源地图支持每周的中美太空算力产业情报工作流。它将结构化的源主数据（`source_map.csv` / `source_map.xlsx`）与操作规则分离，以便分析师可以按国家、模块、优先级、扫描频率和状态过滤来源，同时保持扫描逻辑的可读性。
+此信息源地图支持每周的中美太空算力产业情报工作流。它将结构化的源主数据（`source_map.csv`，唯一格式）与操作规则分离，以便分析师可以按国家、模块、优先级、扫描频率和状态过滤来源，同时保持扫描逻辑的可读性。
 
-`source_map.csv` / `source_map.xlsx` 当前字段：
+`source_map.csv` 当前字段：
 
 | 字段 | 说明 |
 |---|---|
@@ -176,8 +176,8 @@
 - 对于美国政策，按此顺序扫描：白宫 -> Congress.gov -> GovInfo -> Federal Register -> FAA/FCC/BIS/USSF -> DARPA/SDA/NRO/NGA/DIU。
 - 对于太空算力相关声明，请核实事件属于硬件、飞行软件、星载AI模型、数据管道还是地面AI分析。不要将这些混为一谈。
 - 对于芯片/AI报道，仅当其与太空算力、卫星通信、遥感AI、出口管制、宇航级电子设备，或针对相关瓶颈的资本配置有明确关联时才将其纳入。
-- 只有当 `Watch`（观察）来源反复产生有用信号或成为每周执行列表的一部分时，才将其提升为 `Core`（核心）。
-- 如果 `S_Core` 或 `A_Active` 来源变得不活跃、大部分为转载或连续 4-6 周停止产生相关信号，则降级为 `Backup`。
+- 只有当 `Watch` 来源反复产生有用信号或成为每周执行列表的一部分时，才将其提升为 `A_Active` 或 `S_Core`。
+- 如果 `S_Core` 或 `A_Active` 来源变得不活跃、大部分为转载或连续 4-6 周停止产生相关信号，则降级为 `Backup`，并在 `notes` 标注 "noise" / "deprecated" / "merged into <id>"。`Noise` 不作为独立 tier 存在。
 
 ### 补充的维护规则
 
@@ -194,14 +194,14 @@
 
 1. 阅读完整信息源地图。
 2. 从每周执行表生成本周的扫描列表。
-3. 首先扫描 `S` 级来源并记录事件卡片。
-4. 仅针对活跃主题扫描 `A` 级来源：太空算力、星载AI、SAR/GEOINT、国防采购、卫星互联网、发射、融资、芯片。
-5. 使用 `B` 级来源进行验证、背景补充和弱信号发现。
+3. 首先扫描 `tier = S_Core` 来源并记录事件卡片。
+4. 仅针对活跃主题扫描 `tier = A_Active` 来源：太空算力、星载AI、SAR/GEOINT、国防采购、卫星互联网、发射、融资、芯片。
+5. 使用 `tier = Backup` 来源进行验证、背景补充和弱信号发现（不主动扫，只在重大事件需要核对时使用）。
 6. 手动导入企查查的融资/股东变更数据。
    - 这是完整周报的必要输入；如果缺少，不生成完整融资模块和完整周报，只能在用户明确授权后生成公开信息草稿。
-7. 将事件合并到一个事件池中，包含字段：`date | published_date | country | module | sub_module | entity | event | source | source_tier | url | summary | notes`。
-8. 独立于 `source_tier` 分配 `event_priority = S/A/B/C`。
-9. 人工审核所有 `S` 级和 `A` 级事件。
+7. 将事件合并到一个统一事件池。**事件库字段以 `event_database_template.csv` 为唯一真源**（含 `event_id` / `date` / `published_date` / `country` / `sector` / `domain` / `entity` / `event_title` / `event_summary` / `source_name` / `source_type` / `source_url` / `source_tier` / `secondary_sources` / 三维评分 / `total_score` / `priority` / `reason_for_priority` / `include_in_report` / `implication` / `meaning_for_us` / `next_watch` / `analyst_note` / `source_discovery_flag`，共 26 列）；其他 md 文档不再单独定义字段集，需要时引用本 CSV。
+8. 独立于 `source_tier` 分配 `priority = S/A/B/C`（事件优先级；不要与来源 `tier` 混用）。
+9. 人工审核所有 `priority = S` 和 `priority = A` 事件。
 10. 起草每周简报，分为三个部分：政策、技术、融资。
-11. 将新发现的来源加入 `Watch`（观察）。
-12. 运行结束后更新来源的 `Owner`、`Last Checked` 和 `Status`。
+11. 将新发现的来源**写入文档章节"五、信息源地图更新建议"**（即生成建议清单，不是直接改 csv）。
+12. **如需写入物理文件 `source_map.csv`**（修改受影响来源的 `tier` 与 `notes`，包括"noise" / "deprecated" / "merged into <id>" 标注），**必须先经过 SKILL.md 阶段 6 的 Source Map Write Gate JSON 流程**：打印 `pending_writes` JSON 并停止本轮回复，等用户明确回复"批准写入"后才能调用 Edit/Write 修改 csv。"运行结束后自动更新 csv" 是**错误做法**——任何 csv 物理写入都是受 gate 约束的独立动作。

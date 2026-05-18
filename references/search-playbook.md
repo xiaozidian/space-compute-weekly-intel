@@ -29,11 +29,38 @@ WebSearch 和 WebFetch 能力不同，必须配合使用，单用任何一个都
 - 命中后**先不入事件库**，只记录 URL、标题、查询词、初步分类（板块/国家）。
 - 维度 4（GovInfo/FERC/SEC/FAA/CNInfo/SSE/SZSE/HKEXnews）建议用 `site:` 限定增强召回精度，但召回率仍有限——这正是为什么需要 Pass B。
 
-### Pass B — WebFetch 主动扫描层（深度强）
+### Pass B — WebFetch 主动扫描层（深度强，HARD MANDATORY）
 
-对 `source_map.csv` 中所有 `tier = S_Core` 来源的栏目主页用 WebFetch 抓取，覆盖 Pass A 召不回的非新闻型来源。
+Pass B 用 WebFetch 主动抓取一组已知高价值栏目页，覆盖 Pass A 召不回的非新闻型来源。**必须同时覆盖本文件策展清单和 `source_map.csv` 中所有有效的 `tier = S_Core` URL。**
 
-强制扫描的栏目主页清单（最少 15 个）：
+#### Single Source of Truth：Pass B 必扫集合 = 策展清单 ∪ source_map S_Core
+
+**Pass B 全量基准 N 由脚本生成的并集清单定义，不是任何文档中写死的具体数字。** 当前必扫集合为：本节下方"强制扫描的栏目主页策展清单" + `source_map.csv` 中 `tier = S_Core` 且 `url` 为 `http/https` 的来源，按规范化 URL 去重。
+
+进入 Pass B 前必须优先运行：
+
+```bash
+scripts/build_pass_b_required.py
+```
+
+该脚本输出 `pass_b_total_required` 和 `pass_b_required_urls`。`pass_b_required_urls` 是对象数组；执行 WebFetch 时必须逐条取 `pass_b_required_urls[*].url`。agent 必须：
+
+1. 使用脚本输出的 `pass_b_required_urls[*].url` 作为 Pass B 实际 WebFetch URL 清单，保留对象中的 `normalized_url` / `required_by` / `source_id` / `source_ids` 作为合规记录字段；
+2. 在 Pass B 完成度 JSON 中填 `pass_b_total_required`，数值必须等于脚本输出；
+3. 所有规则文本中的 "Pass B 全量"、"Pass B 完成"等表述指的都是 `pass_b_attempted == pass_b_total_required`；
+4. 若脚本不可运行，才允许手工合并本节策展清单与 `source_map.csv` 的全部有效 `S_Core` URL，并在阶段日志说明手工计数方式。
+
+`source_map.csv` 中 `tier = S_Core` 是每周必扫硬约束；本节策展清单用于补足更具体的栏目页、政府/监管专用入口和历史漏召回高风险来源。两者任一出现的有效 URL 都必须进入 Pass B 必扫集合。
+
+**HARD RULE — Pass B 全量扫描，不可跳过、不可裁剪：**
+
+- `scripts/build_pass_b_required.py` 输出的全部 `pass_b_required_urls[*].url` **必须逐条 WebFetch**，每条返回 `ok` / `blocked` / `empty` 三种状态之一并记录到 Pass B 完成度 JSON（见本节末尾）。
+- 不存在"时间预算紧 / 用户没要求那么多 / 用户先要个简版"等任何合法跳过 Pass B 的路径。Pass A（WebSearch）对官方/监管/交易所/IR 类来源召回率极低，跳过 Pass B = 系统性放弃一手公告。
+- 如果某条 URL `blocked` 或 `empty`，必须尝试 RSS / 备用页 / `site:` 替代查询，三种替代都失败才允许标记为 `blocked` 关闭，不允许直接跳过。
+- Pass B 完成数 < `pass_b_total_required` 视为覆盖不足，按"搜索合规门 Fail-Closed"输出"搜索未达标报告"停止生成。**唯一允许的后续动作是回阶段 1-2 补扫直到 `pass_b_attempted == pass_b_total_required`；不存在"用户授权降级"路径**（参本文件 Fail-Closed 段与 SKILL.md 阶段 1 契约层 HARD RULE 第 3 条）。
+- 严禁的兜底路径：① 自评"时间紧"减少扫描条数；② 只扫前 N 个声称"覆盖核心来源"；③ 把 Pass A 命中数高作为"Pass B 可省略"的理由；④ **只扫本节策展清单但漏掉 `source_map.csv` 中的有效 S_Core URL**；⑤ 声称"已扫 35 / 已扫 N 条"但 N < 脚本输出的 `pass_b_total_required`。
+
+强制扫描的栏目主页策展清单（**与 source_map S_Core 并集后全量必扫**）：
 
 中国政策与官方：
 - `https://www.cnsa.gov.cn/n6758823/n6758838/index.html`（CNSA 新闻）
@@ -61,23 +88,91 @@ WebSearch 和 WebFetch 能力不同，必须配合使用，单用任何一个都
 - `https://www.sda.mil/news/`（SDA 新闻）
 - `https://www.darpa.mil/news`（DARPA 新闻）
 - `https://www.nasa.gov/news/`（NASA 新闻中心）
+- `https://www.nasa.gov/commercial-crew/`（NASA Commercial Crew 任务页）
+- `https://www.nasa.gov/commercial-resupply/`（NASA Commercial Resupply / CRS 货运任务页，含 Cygnus / Dragon 任务时间线）
+- `https://www.nasa.gov/iss/`（ISS 主页 / 科研载荷）
 - `https://www.nro.gov/news-media-featured-stories/`（NRO 新闻）
+
+美国商业空间站与发射运营商（必须扫，2026 年商业空间站节奏快）：
+- `https://www.vastspace.com/news`（Vast Space，含 Large Docking Adapter / Cedars-Sinai 等里程碑）
+- `https://www.axiomspace.com/newsroom`（Axiom Space）
+- `https://www.sierraspace.com/news/`（Sierra Space / Dream Chaser）
+- `https://www.blueorigin.com/news`（Blue Origin，含 New Glenn 静态点火/试飞、Orbital Reef）
+- `https://www.spacex.com/launches/`（SpaceX Launches，覆盖 Falcon 助推器复用里程碑）
+- `https://www.rocketlabusa.com/updates/`（Rocket Lab 更新）
+- `https://www.amazon.com/about-amazon/news`（Amazon About 新闻中心，覆盖 Kuiper / Globalstar 类大型并购）
+- `https://www.globalstar.com/en-us/about/news`（Globalstar 新闻中心）
 
 美国融资与公告：
 - `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&type=S-1&dateb=&owner=include&count=40`（SEC EDGAR S-1）
+- `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&type=8-K&dateb=&owner=include&count=40`（SEC EDGAR 8-K，并购/重大事项）
 - `https://www.prnewswire.com/news-releases/news-releases-list/?category=23300`（PR Newswire 太空板块）
 - `https://www.globenewswire.com/`（GlobeNewswire）
+- `https://www.businesswire.com/portal/site/home/`（Business Wire）
+
+中国 AI 算力 / 智算政策栏目（外圈，默认入事件库；入正文由阶段 4 按 reporting-playbook.md "外圈两层规则" 判定）：
+- `https://www.digitalpolicyoffice.gov.hk/en/our_work/`（香港数字政策办公室，含 WIC / AI Supercomputing）
+- `http://gxj.gz.gov.cn/`（广州工信局，含大模型与算力补贴政策）
+- `https://kjj.zhengzhou.gov.cn/`（郑州科技局，含 6 万卡科学智能计算集群）
+- `https://sheitc.sh.gov.cn/`（上海经信委，含商业航天产融对接、AI 算力调度）
+- `https://www.ndrc.gov.cn/xxgk/jdpt/`（发改委解读平台，含民间投资表述）
+
+美国 AI 政策与执法（外圈，默认入事件库；入正文由阶段 4 按 reporting-playbook.md "外圈两层规则" 判定）：
+- `https://www.whitehouse.gov/briefing-room/`（白宫简报，含 AI 公司会谈、行政令）
+- `https://www.bis.doc.gov/index.php/about-bis/newsroom/press-releases`（BIS 新闻发布，含 AI 芯片走私执法）
+- `https://oversight.house.gov/release/`（众议院监督委员会发布，含 AI 芯片走私听证）
+- `https://www.anthropic.com/news`（Anthropic 新闻，含政府关系节点）
 
 行业垂直媒体：
 - `https://spacenews.com/`
 - `https://spaceflightnow.com/`
 - `https://payloadspace.com/`
+- `https://breakingdefense.com/full-coverage/space/`（Breaking Defense Space）
+- `https://arstechnica.com/space/`（Ars Technica Space）
 
 WebFetch 用法：
 
 - 每个栏目主页用一次 WebFetch，prompt 里告诉它"提取本周时间窗口 `[start, end]` 内的标题、链接、日期"。
 - 命中后把候选 URL/标题加入候选清单，与 Pass A 的命中合并去重。
-- 每周第一次跑 skill 时，可只扫这 15 个核心栏目；后续如某周事件密度高，可把 `tier = A_Active` 来源的栏目主页也加入扫描（约 50-80 个）。
+- **脚本输出的并集清单全部条目必须扫，无任何"降到核心 N 个"的合法路径，不存在"模式"概念。** 输出形态（老板版 / 老板版HTML / 完整版 / 数据库版）只决定写多少、怎么排版，不影响搜索覆盖。
+- 高密度周（如 W16 类含商业空间站节点 + 大型并购 + 立法节点 + 多笔大额融资）：把 `tier = A_Active` 来源的栏目主页也加入扫描（约 50-80 个），以匹配 W16 手工版 78 条正文规模。
+
+#### Pass B 完成度 JSON（必须在进入 Pass C 前输出给用户）
+
+Pass B 全部扫完后，进入 Pass C 之前必须以 JSON 块输出完成度自报。**`pass_b_total_required` 必须来自 `scripts/build_pass_b_required.py` 输出的并集清单，不得只数本节策展清单，也不得使用记忆中的旧数字**：
+
+```json
+{
+  "pass_b_total_required": <脚本输出的并集清单条数>,
+  "pass_b_attempted": <实际 WebFetch 调用过的 URL 数，必须 == pass_b_total_required>,
+  "pass_b_required_source_summary": {
+    "curated_pass_b_url_count": <本文件策展清单 URL 数>,
+    "source_map_s_core_url_count": <source_map 中有效 S_Core URL 数>,
+    "source_map_s_core_skipped_count": <source_map 中无有效 http/https URL 的 S_Core 数>
+  },
+  "pass_b_status": {
+    "ok": <成功抓到内容的 URL 数>,
+    "blocked": <反爬/重定向/403 的 URL 数，且已尝试 RSS/备用页失败>,
+    "empty": <抓到内容但本周时间窗口内 0 命中的 URL 数>
+  },
+  "pass_b_urls": [
+    {"url": "https://www.cnsa.gov.cn/...", "status": "ok", "hits": 3},
+    {"url": "https://www.govinfo.gov/...", "status": "blocked", "fallback_tried": ["RSS", "site:"], "fallback_result": "still_blocked"},
+    ...（脚本输出的全部 URL 逐一列出，缺一不可）
+  ],
+  "pass_b_complete": true
+}
+```
+
+**判定规则**：
+- `pass_b_total_required` ≠ `scripts/build_pass_b_required.py` 输出的 `pass_b_total_required` → 计数错误，必须重新生成；
+- `pass_b_attempted` < `pass_b_total_required` → Pass B 未完成，必须回去补扫；
+- `pass_b_urls` 数组长度 ≠ `pass_b_total_required` → 明细缺失，必须补全；
+- 缺任何一条 URL 的状态记录 → 视为该 URL 未扫，必须回去补扫；
+- 任一有效 `source_map.csv` `S_Core` URL 未出现在 `pass_b_urls` → 视为 S_Core 漏扫，必须补全；
+- 不允许进入 Pass C。
+
+这个 JSON 是 Pass B 的合规证据，缺了它就是合规未达标。
 
 ### Pass C — WebFetch 验证层（精度高）
 
@@ -96,25 +191,77 @@ WebFetch 用法：
 
 ### 失败模式
 
-如果 Pass A 命中数低于 30 条 / Pass B 栏目命中数低于 20 条 / 合并去重后候选 URL 低于 50 条，说明覆盖不足。检查：
+如果 `pass_a_query_count < 25` / `pass_a_hit_count < 30` / **Pass B `pass_b_attempted < pass_b_total_required`（即未全量扫完）** / 合并去重后候选 URL 低于 80 条 / 事件表入库 < 80 条 / 完整版正文 < 70 条，任一不达标即视为覆盖不足（W16 仅作容量参照：78 条事件量级、100+ 事件表底量；W16 的 41 融资是反例，不得复刻）。检查：
 
 - WebSearch 是否被自动归并；逐条复查实际查询字符串。
 - WebFetch 抓栏目主页时是否被反爬阻挡或重定向；改抓 RSS 或备用页面。
 - 是否漏跑维度 4 专用入口；强制补做。
+- 是否在阶段 2 把 Pass A/B 命中的事件错误过滤；阶段 2 不允许相关性筛选，参 SKILL.md 阶段 2"全员入库"硬规定。
+- 融资模块 Database_Only 比例是否 > 30%；过度降级会把 5C.1 行数压到下限以下。
+
+### Fail-Closed 搜索合规门（HARD RULE）
+
+以上检查全部走完且补扫后仍不达标时，**不允许降级生成正式完整版周报**，必须停下来输出一份"搜索未达标报告"，**禁止把它包装成完整版交付**。报告必须包含以下五项证据：
+
+1. **已执行的 Pass A 查询词数量与完整清单**（含每条查询字符串、命中数、是否归并/限流/失败原因）；
+2. **Pass B 完成度 JSON**（schema 见上文 Pass B 段末尾，含 `pass_b_required_source_summary`、`pass_b_total_required` / `pass_b_attempted` / `ok` / `blocked` / `empty` 三态计数 + 策展清单 ∪ S_Core 全量 URL 明细 + 每条 `blocked` 的替代尝试记录）；
+3. **Pass C 验证成功的事件数**（含 S/A/B/C 分布、时间窗口外被剔除数、字段缺失被打回数）；
+4. **低于阈值的具体项**（参上方"覆盖不足"六档：`pass_a_query_count < 25` / `pass_a_hit_count < 30` / Pass B `pass_b_attempted < pass_b_total_required` / 候选 < 80 / 事件池 < 80 / 正文 < 70）；
+5. **下一轮必须补扫的清单**：`source_map.csv` 中待补的 `tier=S_Core` 与 `A_Active` 来源（按 `source_id` 列出）、未触达的强制扇出维度（维度 1–4）、必须新增的关键词或玩家锚点。
+
+输出"搜索未达标报告"后**停止生成**，等待用户回应。允许的后续路径只有两条：
+
+- **回阶段 1-2 补扫**（首选）：按报告第 5 项执行补扫，覆盖达标后再进入阶段 3-5 生成正式完整版。
+- **不存在降级路径**：搜索覆盖未达标时唯一允许的后续动作是回阶段 1-2 补扫。**禁止**用"用户接受不完整草稿"、"用户只要老板版"等任何措辞作为放宽下限的兜底——这些回复只能影响输出形态（写哪些、不写哪些），不能影响搜索覆盖与合规阈值。
+
+**严禁的兜底路径**（视为严重违规）：
+
+- 在覆盖未达标时直接生成完整版正式稿；
+- 用"事件密度低"作为不补扫的理由；
+- 编造、跨窗口挪用、把未验证转载写成事实、硬升 B/C 来掩盖覆盖不足；
+- 把"搜索未达标报告"伪装成完整版正文的"四、主线总结"段；
+- 自我判定"时间紧"就跳过 Pass B 或只扫前 N 个 URL（参上文 Pass B HARD MANDATORY 段）。
 
 ## 强制扇出要求（MANDATORY）
 
-每次生成完整版周报，搜索阶段必须满足以下下限。如果用户明确要求"轻量草稿"或"老板版速览"，可放宽到 50% 下限，但需在报告开头标明。
+Pass A 有**两个独立下限**，分别对应"行为下限"（agent 真的发了多少次 WebSearch）和"产出下限"（这些 WebSearch 一共召回了多少条独立 URL）。两者不可互相替代，schema 中作为**两个独立字段**存在：
 
-| 维度 | 下限 |
+| 字段 | 含义 | 下限 |
+|---|---|---|
+| `pass_a_query_count` | Pass A 实际调用 WebSearch 的次数（= 唯一查询字符串数）| ≥ 25 |
+| `pass_a_hit_count` | 上述 WebSearch 累计召回的去重 URL 总数 | ≥ 30 |
+
+**两个下限都必须满足**——25 次查询但只命中 12 个 URL = 不达标；50 个 URL 但只跑了 18 次查询（被 LLM 自动归并）也 = 不达标。Fail-Closed 段中提到的 "Pass A < 30" 指的是 `pass_a_hit_count < 30`。
+
+每次搜索阶段必须满足以下下限。**所有下限在所有情况下保持原值，不存在"折扣"、"模式降级"、"轻量草稿"等任何放宽路径**——用户的输出形态偏好（老板版 / 老板版HTML / 完整版 / 数据库版）只决定写哪些、怎么排版，不影响搜索覆盖。下限不达标时，唯一允许的后续动作是补扫直到达标，参上文 Fail-Closed 段。
+
+| 维度 | 下限（Pass A 查询条数）|
 |---|---|
-| 总查询条数 | ≥ 25 条 |
-| 覆盖维度 1：垂直 × 国家 × 时间 | ≥ 8 条（中政/中科/中融/美政/美科/美融，每类至少 1 条；其中政策板块和融资板块至少 2 条） |
-| 覆盖维度 2：玩家驱动（公司/机构名 × 本周） | ≥ 8 条（覆盖核心玩家清单中至少 8 家） |
-| 覆盖维度 3：邻接触发（AI 算力、芯片、出口管制、电网/数据中心、D2D 并购等） | ≥ 5 条 |
-| 覆盖维度 4：立法 / 交易所 / 政府原文专用入口（GovInfo/FERC/SEC/FAA/Federal Register/CNInfo/SSE/SZSE/HKEXnews） | ≥ 4 条 |
+| 总查询条数（`pass_a_query_count`）| ≥ 25 条 |
+| 维度 1：垂直 × 国家 × 时间 | ≥ 8 条（中政/中科/中融/美政/美科/美融，每类至少 1 条；其中政策板块和融资板块至少 2 条） |
+| 维度 2：玩家驱动（公司/机构名 × 本周） | ≥ 8 条（覆盖核心玩家清单中至少 8 家） |
+| 维度 3：邻接触发（AI 算力、芯片、出口管制、电网/数据中心、D2D 并购等） | ≥ 5 条 |
+| 维度 4：立法 / 交易所 / 政府原文专用入口（GovInfo/FERC/SEC/FAA/Federal Register/CNInfo/SSE/SZSE/HKEXnews） | ≥ 4 条 |
 
 不允许把"商业航天周报 本周"这类宽泛查询当作单条覆盖；这只算"维度 1 中的 1 条"。每条查询都要有明确的国家/玩家/触发词锚点。
+
+**Pass A 完成度自报（与 Pass B JSON 同期输出）**：
+
+```json
+{
+  "pass_a_query_count": <实际调用 WebSearch 的唯一次数>,
+  "pass_a_hit_count": <去重后召回 URL 总数>,
+  "pass_a_dimension_breakdown": {
+    "dim_1_vertical_country_time": <N 条查询>,
+    "dim_2_player_driven": <N 条查询>,
+    "dim_3_adjacent_trigger": <N 条查询>,
+    "dim_4_specialized_portal": <N 条查询>
+  },
+  "pass_a_complete": <true/false>
+}
+```
+
+`pass_a_query_count < 25` 或 `pass_a_hit_count < 30` 或任一维度低于本表下限 → Fail-Closed。
 
 ## 维度 1：垂直 × 国家 × 时间
 
@@ -254,13 +401,17 @@ WebFetch 用法：
 
 ## 工作流程
 
-阶段 1（扫描计划）执行步骤：
+阶段 1（扫描计划 + 三 Pass 执行）执行步骤：
 
 1. 把时间窗口归一为 ISO 起止日期与本周编号 `YYYY-Wxx`。
 2. 按"维度 1 + 维度 4"先生成 12-15 条结构化查询，全部进扫描清单。
 3. 把"维度 2"前 12 家公司做模板化查询追加。
 4. 视当周板块活跃度从"维度 3"补 5 条邻接查询。
-5. 在阶段日志中列出每条实际执行的查询词；用户可补加，但不能减。
+5. **执行 Pass A**：逐条调用 WebSearch，记录每条查询字符串与命中数。
+6. **执行 Pass B（全量必扫，HARD MANDATORY）**：先运行 `scripts/build_pass_b_required.py` 生成策展清单 ∪ `source_map.csv` 有效 S_Core URL 的并集，得到 `pass_b_total_required` 与 `pass_b_required_urls`；然后对 `pass_b_required_urls[*].url` **逐条** WebFetch，每条记录 status (ok / blocked / empty) 和 hits。`blocked` 必须先尝试 RSS / 备用页 / `site:` 替代查询，三种替代都失败才允许标记关闭。
+7. **输出 Pass B 完成度 JSON**（schema 见上文 Pass B 段末尾）。`pass_b_total_required` 必须等于脚本输出，`pass_b_attempted` 必须等于 `pass_b_total_required`，否则回到第 6 步补扫，不允许进入 Pass C。
+8. **执行 Pass C**：对 Pass A + Pass B 合并去重后的候选 URL 逐条 WebFetch 验证原文，写入事件库。
+9. 在阶段日志中列出每条实际执行的查询词与每个 Pass B URL 的状态；用户可补加，但不能减。
 
 阶段 2（建立事件池）执行步骤：
 
@@ -270,7 +421,7 @@ WebFetch 用法：
 
 ## 失败模式与排查
 
-如果某周事件总数明显低于历史均值（例如 < 50 条事件），需排查：
+如果某周事件总数低于 Fail-Closed 阈值（事件表 < 80 / 候选 < 80 / `pass_a_query_count < 25` / `pass_a_hit_count < 30` / Pass B `pass_b_attempted < pass_b_total_required` / 正文 < 70 任一不达标），需排查：
 
 - 查询是否被 LLM 折叠成更宽泛的词？显式打印每条实际执行的查询词回查。
 - 是否所有查询都返回了空结果？按维度 4 强制重新跑一次专用入口查询。
@@ -297,7 +448,10 @@ WebFetch 用法：
 - [ ] 维度 1/2/3/4 都各满足下限；
 - [ ] 玩家清单本周覆盖 ≥ 8 家；
 - [ ] 政府/立法/交易所专用入口至少跑了 4 次；
-- [ ] 把每条实际执行的查询词记入扫描日志（便于复盘和对比下周）。
+- [ ] **Pass B 并集清单全部条目逐条 WebFetch 完毕**（策展清单 + `source_map.csv` 有效 S_Core URL 去重后的条数 = `pass_b_total_required`，由 `scripts/build_pass_b_required.py` 得到），每条状态记录在 Pass B 完成度 JSON（`pass_b_attempted == pass_b_total_required`）；
+- [ ] **`source_map.csv` 中所有有效 `tier=S_Core` URL 都已出现在 `pass_b_urls` 中**；无有效 URL 的 S_Core 需列入 `source_map_s_core_skipped`。
+- [ ] **Pass B 中 `blocked` 的 URL 已尝试 RSS / 备用页 / `site:` 三种替代**且失败才标关闭；
+- [ ] 把每条实际执行的查询词与每个 Pass B URL 的状态记入扫描日志（便于复盘和对比下周）。
 
 阶段 2 结束时确认：
 

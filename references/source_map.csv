@@ -135,7 +135,7 @@ US_TECH_030,Ramon.Space,US,Global,Technology;Financing;Chip_AI_Compute,Company,h
 US_FINANCING_021,TechCrunch,US,Global,Technology;Financing;Chip_AI_Compute,Financial_Media,https://techcrunch.com/,A_Active,original country value normalized from: US/Global
 US_TECH_031,NASA TechPort,US,US,Technology;Financing;Market_Background,Database,https://techport.nasa.gov/,A_Active,Added based on space-compute weekly brief requirements.
 CN_FINANCING_015,北交所 BSE,China,China,Financing;Chip_AI_Compute,Exchange,https://www.bse.cn/,Backup,Specialized supply-chain companies.
-CN_FINANCING_016,新浪财经 / Sina Finance,China,China,Financing;Chip_AI_Compute;Market_Background,Financial_Media,https://finance.sina.com.cn/,Backup,"China market news, listed-company and industry financing signals; use for discovery and validation only, cross-check with official filings/company releases."
+CN_FINANCING_016,新浪财经 / Sina Finance,China,China,Financing;Chip_AI_Compute;Market_Background,Financial_Media,https://finance.sina.com.cn/,S_Core,"China market news, listed-company and industry financing signals."
 CN_POLICY_012,国家网信办 / 中国网信网,China,China,Policy,Official,https://www.cac.gov.cn/,Backup,"AI governance, algorithm filing, satellite data compliance crossover."
 CN_POLICY_013,国家数据局,China,China,Policy;Chip_AI_Compute,Official,https://www.nda.gov.cn/,Backup,"Data elements, compute infrastructure, Digital China crossover."
 CN_CHIP_AI_003,中国半导体行业协会,China,China,Policy;Chip_AI_Compute;Market_Background,Company,https://www.csia.net.cn/,Backup,useful only when chip / AI compute overlaps with space

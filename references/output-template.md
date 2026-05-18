@@ -16,20 +16,22 @@
 |---|---|---|---|
 | 老板版 | 一页纸决策简报 | 仅 S/A 中最关键的 5-8 条 | 紧凑五段式 |
 | 完整版 | 决策稿（对外/内部交付） | S/A 全部 + 部分 B | 6-9 列：事件描述 + 关联判断 + 主来源 |
-| 数据库版（事件表） | 全量底库 / 检索 / 沉淀 | S/A/B/C 全部，含未入正文 | 25 列：含 3 维分数、`meaning_for_us`、`next_watch`、`analyst_note`、`source_tier`、`source_discovery_flag` 等 |
+| 数据库版（事件表） | 全量底库 / 检索 / 沉淀 | S/A/B/C 全部，含未入正文 | 26 列：含 3 维分数、`meaning_for_us`、`next_watch`、`analyst_note`、`source_tier`、`source_discovery_flag` 等 |
 
 事件分配规则：
 
-- **S 级**：必进完整版正文 + 事件表。
-- **A 级**：必进完整版正文 + 事件表。
+- **S 级**：必进完整版正文 + 事件表。**融资板块 S 级原则上必进**，但若融资占比超过 30%，按 `reporting-playbook.md` 融资压减规则保留最关键 S 级（金额最大、路径最清晰、头部战略融资优先），其余转 `Database_Only` 进数据库版或"全量融资附录"。**禁止用大量评 S 绕过 30% 上限**——评 S 后仍超限属评级偏松，需回阶段 4 复核。
+- **A 级**：默认进完整版正文 + 事件表；**融资板块的 A 级仍受"融资占比 ≤ 30% HARD RULE"与融资压减优先级约束**（参 `reporting-playbook.md`），未进正文的融资 A 级标 `Database_Only` 保留在数据库版。
 - **B 级**：默认仅入事件表；如该模块行数未到篇幅建议下限，或 B 级承担明显的趋势补充作用，可补进完整版相应板块表尾。
 - **C 级**：仅入事件表，不进入完整版任何位置。
 
 完整版缺失但事件表保留的字段：3 维评分（`space_compute_relevance_score` / `industry_impact_score` / `novelty_score` / `total_score`）、`meaning_for_us`、`next_watch`、`analyst_note`、`source_tier`、`source_discovery_flag`、`secondary_sources`（除非格内分号写出）。需要回溯评分依据、对我们公司的具体意义或下周一对一跟踪点时，必须查事件表，不能只看完整版。
 
-完整版每周表格行数有 `篇幅建议` 下限（参考 W16 手动版正文 78 条，含 17 政策 / 20 科技 / 41 融资）；B 级事件可补充进正文以达到模块下限，C 级仅入事件表。事件表是底库，行数通常 1.5-3 倍于完整版（W16 参考：事件表底层 100-200+ 行，含 C 级与全部 B 级）。
+完整版每周表格行数有 `篇幅建议` 下限（合规阈值与各板块下限见 `reporting-playbook.md` 回归基准段）；B 级事件可补充进正文以达到模块下限，C 级仅入事件表。事件表是底库，行数通常 1.5-3 倍于完整版。W16 仅作为高密度周容量参照（事件表 100+），其融资 41/78 ≈ 53% 在新口径下属于反例，不得复刻。
 
-**篇幅下限不是上限**：当周事件密集时（如出现重大并购、立法节点、密集发射），完整版正文应优于"压缩到模板上限"做"完整呈现"。`reporting-playbook.md` 的金额兜底规则（≥1 亿美元 / 5 亿元的融资强制入正文，≥10 亿美元 / 100 亿元的并购强制入正文，立法事件强制入正文）高于此处篇幅上限。
+**篇幅下限不是上限**：当周事件密集时（如出现重大并购、立法节点、密集发射），完整版正文应优于"压缩到模板上限"做"完整呈现"。`reporting-playbook.md` 的金额兜底规则（≥1 亿美元 / 5 亿元的融资优先入正文，≥10 亿美元 / 100 亿元的并购强制入正文，立法事件强制入正文）高于板块下限，但**金额兜底仍受"融资占比 ≤ 30% HARD RULE"约束**——融资条目超过正文 × 30% 时，按 `reporting-playbook.md` 的融资压减优先级保留最重要条目，其余转 `Database_Only`，除非用户明确要求"全量融资附录"才允许超出 30%。立法 / 大型并购（≥10 亿美元 / 100 亿元）属政策板块，不计入融资占比。
+
+**容量参照（不是合规模板）**：W16 正文 78 条仅说明高密度周可达的事件量级；其融资 41/78 ≈ 53% 在新口径下属于反例。**合规阈值与不达标根因表见 `reporting-playbook.md` 的"回归基准（Regression Baseline）与质量阈值"段**（合规口径：正文 ≥ 70 / 事件表 ≥ 80 / 融资 ≤ 30%），本文件不重复，**不得用 W16 的具体板块构成（17/20/41）作为合规证据**。
 
 ### 老板版
 
@@ -60,11 +62,149 @@
 - **下周必须看：** ...
 ```
 
+### 老板版HTML
+
+用于一页纸决策简报的网页化呈现。**不是完整版的 HTML 化**——它是从事件库抽取的 executive reading page，定位与 Markdown 老板版完全一致：5-8 条最关键 S/A 事件，加首屏判断与底部三栏。融资事件默认最多 2 条，除非触发 S 级、金额兜底或战略兜底。完整版的全量表格、信息源地图更新、下周重点跟踪、附录融资清单一律不进 HTML。
+
+本节只定义**内容、结构、事件选择、融资约束、保存路径与内容相关自检**。颜色 / 字体 / 间距 / 形状 / dark card / Hard Rules 等视觉规范以 `references/boss-html-design.md` 为唯一源——加载顺序：先读本节确定"写什么"，再读 boss-html-design 确定"长什么样"。生成后**内容自检看本节末尾清单，视觉自检看 boss-html-design.md Hard Rules**。
+
+**真实成品参考**：`assets/老板版_2026-W20.html`（W20 周已落地的 HTML 范例，可参考其 design tokens 落地、card 排布、底部三栏的实际字数与判断密度；规则与实例冲突时以本文件 + boss-html-design.md 规则为准）。
+
+#### 文档结构（顺序固定）
+
+每节只列"内容职责"，节内字号 / 字体 / 颜色 / padding 等视觉数值见 `boss-html-design.md` 的 type scale 表与 spacing tokens；本节不重复。
+
+
+1. **Masthead**
+   - 左：报告名 `中美太空算力周报`
+   - 右：周报编号 `YYYY-Wxx` + 时间窗口 `YYYY.MM.DD–YYYY.MM.DD` + 整理日期 `Compiled YYYY.MM.DD`
+   - 下方一行扫描完整度提示。例："Pass A/B/C 全部完成"或"注意：境外融资清单缺失，本期不含 5C 境外条目"。
+2. **Executive hero**（首屏判断 + 指标 rail + proof object）
+   - 左侧：30-50 字一句总判断；选 1-2 个关键词加 terracotta 下划线。
+   - 右侧或下方：3-5 个关键指标组成 metric rail，例如 `事件表 N` / `正文 N` / `融资占比 X%` / `S/A N` / `政策-科技-融资 split`。
+   - 同屏必须有一个 proof object：timeline strip、ranked signal list、capital strip、regulatory ledger 或 source-confidence line。不能只有大标题和段落。
+   - dark card 是否使用见 boss-html-design.md（全页 ≤ 1）。
+3. **三条主线**（政策 / 科技 / 融资）
+   - 必须使用不同信息形态（card family 见 boss-html-design.md "Allowed Card Families"），不能都是 prose：政策→ timeline / regulatory ledger；科技→ milestone ladder / evidence stack；融资→ capital strip / sector mix row。
+   - 每条主线 60-100 字判断，文字必须绑定到可扫读的证据形态。
+4. **Core event dossier：5-8 条最关键 S/A 事件**
+   - 至少使用 3 种 card family（具体可用清单见 boss-html-design.md），同一种 ≤ 3 张。
+   - 每个事件必须有一个视觉锚点：金额、日期、机构、法案号、任务名、芯片/处理器名、发射器、客户、轨道、source tier 或 next trigger。
+   - 顶部 metadata row 内容：`优先级 S/A · 板块 政策/科技/融资 · 国家 中国/美国/跨国 · 事件日期 M/D`。
+   - 标题 H3：事件一句话。
+   - 下面四段紧凑展开（不分小标题，段首三个字加粗充当结构提示）：
+     - **判断**：这条说明什么。
+     - **影响**：对产业 / 政策 / 资本路径的传导。
+     - **对我们的意义**：明确动作落点。
+     - **后续跟踪**：1-2 个观察点 + 触发条件。
+   - footer：`Source: <来源名> ↗`，**必须是可点击的 `<a href="<source_url>" target="_blank" rel="noopener noreferrer">Source: <来源名> ↗</a>`**——视觉规范见 `boss-html-design.md` Source Links (HARD MANDATORY) 段。
+5. **融资补充摘要**（条件性出现）
+   - 当本期融资事件数 > 2 时必须出现，作为 cards 之后单独一段（**非 card** 形式）。
+   - H2 `融资其余条目`。
+   - **一段完整叙述**（80-150 字），按行业聚合提一句话："本周境内/境外融资清单另含芯片/半导体 X 条、商业航天 Y 条、AI 算力 Z 条，单笔规模区间 $A–$B / N 亿元–N 亿元。详见数据库版 5C.1/5C.2/5C.3。"
+   - **不列表 / 不出表格 / 不出公司名清单**。意图是"指向数据库版"，不是"二次浓缩列表"。
+6. **底部三栏 Action memo**（固定结构）
+   - 三列等宽：`机会` / `风险` / `下周必须看`。
+   - 每列 2-4 条，无 bullet，条目间 hairline 分隔。每条 50-80 字。
+7. **Colophon**（页脚）
+   - 一行：`中美太空算力周报 · YYYY-Wxx · Compiled YYYY.MM.DD · Internal use`
+   - 不放 logo / 社交图标 / CTA / 版权年份循环。
+
+#### 事件选择与融资约束
+
+- 5-8 条总数硬性上限（高密度周可到 8，普通周 5-6）。
+- **融资事件默认 ≤ 2 条**。可突破 2 条上限的唯一三个理由：
+  1. 事件评级为 **S**（且经过阶段 4 复核未被 30% HARD RULE 压减）；
+  2. 触发境外 ≥ 10 亿美元 / 境内 ≥ 100 亿元的并购/IPO **金额兜底**；
+  3. 头部太空算力公司战略融资 / 国家队入股 / 关键政府客户绑定 → **战略兜底**。
+- 即使触发以上，融资在老板版 HTML 中合计仍 ≤ 4 条；其余进"融资补充摘要"段。
+- 政策事件优先纳入立法 / 出口管制 / 频谱监管；科技事件优先纳入轨道里程碑 / 星上算力实证 / 头部产品节点。
+- card 之外的任何融资条目一律不出现在 HTML 中（包括不出现在底部三栏）。
+
+#### 事件 card 的源链接（HARD RULE）
+
+老板版 HTML 是供老板"一页扫读 + 即时跳到原文"的简报，不是终态消费品。每张 event card 必须能点开看原文。
+
+**1. 必带 source_url，作为 card 选取硬条件**
+
+- 进入 5-8 张 cards 候选名单的事件，事件库 `source_url` 字段**必须非空且为可访问 URL**（http/https，非 `N/A`、非内部路径、非 `mailto:`）。
+- 阶段 4 评级表中评为 S/A 但 `source_url = N/A`（如纯企查查 `Manual_Import` 条目）的事件**不得作为老板版 card 候选**——这类事件应在评级时通过 Pass C 验证补一个公开 URL；补不到的，跳过该事件取下一候选。
+- 这条与"融资 cards ≤ 2"等硬上限并列，参 `reporting-playbook.md` 老板版HTML事件选择规则段。
+
+**2. 来源选择优先级（多来源时显示哪个）**
+
+事件库可能同时有 `source_url`（主来源）+ `secondary_sources`（验证来源）。card 上**只放主来源**作为可点击 footer：
+
+- 优先官方/监管/交易所原文（CNSA / SEC EDGAR / FCC / 巨潮 等 `source_tier = S_Core`）。
+- 其次公司 IR / 公司新闻中心。
+- 再次 Core 行业媒体（SpaceNews / Payload / Reuters）。
+- 最后才是综合财经媒体。
+
+如果阶段 4 评级时主来源用的是低优先级媒体，但 `secondary_sources` 含更高优先级原文，**card 显示阶段 5 时升级为指向 secondary 的更高优先级链接**（同时把 `analyst_note` 标"老板版 card 升级用 secondary"），但不更改事件库主来源记录。
+
+**3. anchor text 写法**
+
+- 默认：`Source: <source_name> ↗`，`source_name` 是事件库字段简称，例如 `SpaceNews` / `FCC` / `21世纪经济报道` / `人民网` / `港交所`。
+- 多个来源时只写主来源名，不写 `等多源`。
+- 中文媒体名直接用中文（不翻译为拼音/英文）。
+- 政府/交易所原文用机构英文缩写：`FCC` / `SEC EDGAR` / `GovInfo` / `CNSA` / `MIIT`，不展开全称。
+
+**4. URL 必须真实可解析（HARD RULE）**
+
+- 不允许编造 / 伪造 URL；不允许把 `https://example.com/`、`#`、`javascript:void(0)` 当 placeholder 提交。
+- URL 必须来自事件库 Pass C 验证过的 `source_url` 字段，复制时不得截断或省略 query string。
+- 如果 Pass C 验证后 URL 已失效（404 / 403 / 跳转到首页），按上文"来源选择优先级"换一条 secondary；secondary 也失效的，**该事件不得做 card**，从候选名单移除。
+
+**5. 视觉与可访问性**
+
+视觉规范（颜色 / 字号 / hover / focus / dark card 例外）以 `boss-html-design.md` Source Links (HARD MANDATORY) 段为唯一源——本节不重复 token，只规定"内容上必须有"。链接 HTML 形态的最小骨架：
+
+```html
+<a href="https://spacenews.com/spacex-sets-date-for-first-starship-version-3-launch/"
+   target="_blank"
+   rel="noopener noreferrer">Source: SpaceNews ↗</a>
+```
+
+**6. 严禁的形态**：
+
+- ❌ 把 source 标记成纯文本（不带 `<a href>`）；
+- ❌ 用 `READ MORE` / `阅读原文` / `→` 当 anchor text；
+- ❌ 把链接做成 terracotta 填充按钮、card 形状或 pill；
+- ❌ 在标题 / lead 句中嵌入 inline 链接（链接固定在 card 底部 footer 位置，与 mono date 同 type token）；
+- ❌ 多个来源时把 secondary 也并排列在 card footer——secondary 只在事件库里保留，HTML 上一张 card 一条主链接。
+
+#### 输出与保存
+
+- **不使用** `/mnt/user-data/outputs/`（该路径不属于本 workspace）。默认保存到本周工作目录：`<本周文件夹>/output/老板版_YYYY-Wxx.html`；用户明确指定其他路径时按指定。
+- 文件名格式 `老板版_YYYY-Wxx.html` 或 `boss-html-YYYY-Wxx.html`。
+- 生成完成后向用户输出绝对路径与一行打开提示（`open <path>` 或双击）。
+
+#### 内容/结构自检清单
+
+仅核对**内容与结构**；视觉项见 `boss-html-design.md` Hard Rules 与 Layout Rhythm Gate。命中任一项即返工：
+
+- [ ] 首屏是否同时包含 lead claim、metric rail 和 proof object，而不是只有大标题？
+- [ ] 政策 / 科技 / 融资三主线是否至少使用 3 种不同信息形态？
+- [ ] 5-8 个核心事件是否至少使用 3 种 card family，且没有超过 3 张同款？
+- [ ] 每个核心事件是否有明确视觉锚点（金额、日期、机构、任务、法案号等）？
+- [ ] 事件 card 总数是否 5-8 条？
+- [ ] **每张 event card 底部是否都有可点击的 `<a href="..." target="_blank" rel="noopener noreferrer">Source: <name> ↗</a>`，且 href 是真实 URL（非占位符 / 非 `#` / 非 `javascript:`）？**
+- [ ] **所有 card 用的 `source_url` 是否都是事件库 Pass C 验证过的字段，且 anchor text 显示的 `source_name` 与事件库一致（多来源时按"来源选择优先级"挑主来源）？**
+- [ ] 融资 card 是否 ≤ 2 条；> 2 条时是否每条都对应 S 级 / 金额兜底 / 战略兜底之一？合计是否 ≤ 4 条？
+- [ ] 是否有"融资补充摘要"段（当本期融资事件数 > 2 时）？是否为一段叙述、不是列表？
+- [ ] 底部三栏（机会 / 风险 / 下周必须看）是否齐全，每列 2-4 条？
+- [ ] Masthead 是否含周报编号、时间窗口、整理日期与扫描完整度提示？
+- [ ] Colophon 是否为单行 `中美太空算力周报 · YYYY-Wxx · Compiled YYYY.MM.DD · Internal use`？
+
+> **视觉自检**（背景、文本色、terracotta、字体与 fallback、border-radius、JS、dark card 数量、单文件 HTML、字号 / spacing token 等）逐条对照 `boss-html-design.md` 的 Hard Rules、Layout Rhythm Gate 与 Type Scale。
+
 ### 完整版
 
-用于正常周报交付。结构对齐 `中美太空算力资讯周报` 系列（如 `2026_W16`）。
+用于正常周报交付。结构对齐 `中美太空算力资讯周报` 系列（如 `2026_W16` / `2026_W20`）。
 
 报告正文为前四章（一、本周速览 / 二、关键数据 / 三、资讯事件表 / 四、主线总结）。第五、六章为内部使用的附加交付（信息源地图更新、下周重点跟踪），可与正文同文档输出，也可单独成稿。
+
+**真实成品参考**：`assets/中美太空算力周报_2026-W20.md`（W20 周已落地的完整版 Markdown，含主线判断写法、板块表格的真实详简程度、`[领域标签]` 的实际填法、"政策关联 / 科研技术意义" 列的判断密度；规则与实例冲突时以本节及下方各章模板为准）。
 
 ```markdown
 # 中美太空算力资讯周报 周报·Weekly Intelligence Brief
@@ -179,11 +319,11 @@
 | 来源 | 国家 | 类型 | 建议状态 | 加入理由 |
 |---|---|---|---|---|
 
-### 2. 建议升级为 Core 的来源
+### 2. 建议升级为 S_Core / A_Active 的来源
 
 - ...
 
-### 3. 建议降级为 Backup / Noise 的来源
+### 3. 建议降级为 Backup 的来源（噪音/转载/失活归此，notes 标注 "noise" / "deprecated" / "merged into <id>"）
 
 - ...
 
@@ -211,21 +351,26 @@
 完整版写作要点：
 
 - 类别标签使用 `[ ]` 形式，可多个并列，例如 `[商业航天/安全监管] [准入标准]`、`[算力/数据中心] [AI芯片] [半导体]`。
-- "事件描述" 列写事实和细节，必要数字、机构、时间、规模、相关法案或文件名要保留。
+- "事件描述" 列写事实和细节，必要数字、机构、时间、规模、相关法案或文件名要保留。**同一公告 / 同一任务 / 同一交易中的多个参数和子事实应合并在同一行描述中，不得拆成多行补条数。**
 - "政策关联 / 科研技术意义 / 关联判断" 列承担判断功能：用 1-3 句话压缩"这条说明什么 + 为什么重要 + 与中美主线的关系"，无需展开五段式。
 - "主来源" 列写到栏目级粒度，例如 `Amazon Press Center：Amazon to Acquire Globalstar`、`国家航天局：商业航天安全监管会议在京召开`、`SEC EDGAR S-1 Index`、`企查查`。需要补充来源时写在主来源同一格内，用分号分隔。
+- 正文成稿前做重复扫描：若连续或分散出现同一 `entity + mission/project/deal + source_url`，默认合并；只有满足 reporting-playbook.md 的"独立来源 + 独立节点 + 独立决策含义"才可保留多行。
 - 排序：板块 A/B 内部按事件日期升序；板块 C 内部按子分区分组、组内按日期升序。
 - "关键数据" 表中的 `跨` 项仅在科技板块出现跨国/国际合作条目时填写。
 - 主线总结要回到具体公司、金额、法案号或任务名，不要写成宏观地缘政治段落。
 
 ### 数据库版
 
-用于结构化沉淀。保持机器可读字段。
+用于结构化沉淀。**字段以 `event_database_template.csv` 为唯一真源（共 26 列）**，不要在此处或其他 md 文件中重新定义字段集。
+
+**真实填充参考**：`assets/event_database_2026-W20.csv`（W20 已写入实际事件值的样例，可参考枚举值（`source_type` 用 `Official` / `Industry_Media` / `Exchange` 等、`domain` 用分号多值、`source_tier` 与 `priority` 的实际分布）的真实写法；规则与实例冲突时以 `event_database_template.csv` schema 为准）。
+
+下面给出的是阅读视图的示例摘录（仅为方便快速阅读，**不是字段子集授权**——导出 CSV 必须保留全部 26 列）：
 
 ```markdown
-| event_id | date | country | sector | domain | entity | event_title | source_name | total_score | priority | include_in_report | reason_for_priority | implication | meaning_for_us | next_watch |
-|---|---|---|---|---|---|---|---|---:|---|---|---|---|---|---|
-| ... | ... | ... | ... | ... | ... | ... | ... | 4.4 | S | Yes | ... | ... | ... | ... |
+| event_id | date | country | sector | domain | entity | event_title | source_name | source_tier | total_score | priority | include_in_report | meaning_for_us | next_watch |
+|---|---|---|---|---|---|---|---|---|---:|---|---|---|---|
+| ... | ... | ... | ... | ... | ... | ... | ... | S_Core | 4.4 | S | Yes | ... | ... |
 ```
 
 ## S/A 级事件写法
@@ -250,14 +395,14 @@
 
 ## 篇幅建议
 
-完整版（**下限优先；金额兜底高于上限**）：
+完整版（**下限优先；金额兜底高于板块下限；融资板块整体受 ≤ 30% HARD RULE 约束**）：
 
 - 一、本周速览：四块叙述段，每块 80-180 字。
 - 二、关键数据：固定两表。
 - 三、资讯事件表：
   - 板块A 政策：**中 ≥ 7 行、美 ≥ 7 行**（不足时优先补 B 级；立法事件不论同心圆判断，强制纳入）。
   - 板块B 科技：**中 ≥ 5 行、美 ≥ 7 行、跨国 ≥ 1 行**（发射、ISS、商业空间站、可复用火箭里程碑应该全部进正文，不要因"不直接命中星上算力"而漏）。
-  - 板块C 融资：芯片/半导体 ≥ 10 行（含企查查导入），商业航天/卫通/导航 ≥ 5 行，相关 AI 算力 ≥ 3 行。**单笔 ≥ 1 亿美元 / 5 亿元强制入正文，无上限。**
+  - 板块C 融资：芯片/半导体 ≥ 10 行（含企查查导入），商业航天/卫通/导航 ≥ 5 行，相关 AI 算力 ≥ 3 行。**单笔 ≥ 1 亿美元 / 5 亿元优先入正文**；若触发"融资占比 ≤ 30% HARD RULE"，按 `reporting-playbook.md` 的融资压减优先级（先压行业边界 → 次压未达兜底 → 必保金额兜底/路径清晰/头部战略融资）保留最重要条目，其余转 `Database_Only` 入数据库版。除非用户明确要求"全量融资附录"才允许超过 30% 上限。
 - 四、主线总结：政策、科技、融资各一段，每段 100-200 字。
 
 如果某板块事件本周确实不足（如美国政策本周国会休会），可低于下限，但需在主线总结中显式说明"本周该板块事件少于常规水平"。
@@ -281,5 +426,5 @@ C 级事件：仅入事件表，不进入完整版任何位置。
 - 所有 S/A 事件都来自评分后的事件表。
 - S/A 事件包含 `对我们的意义`。
 - C 级事件没有进入正文。
-- 信息源地图更新建议区分 Watch、Core、Backup、Noise。
+- 信息源地图更新建议区分 S_Core / A_Active / Watch / Backup / Manual（噪音/失活归 Backup + notes 标注，不使用独立 Noise 状态）。
 - 报告回答了四个问题：`本周最重要变化是什么？为什么重要？对我们意味着什么？下周看什么？`

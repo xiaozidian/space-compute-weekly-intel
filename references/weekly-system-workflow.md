@@ -6,9 +6,9 @@
 
 输入层：
 
-1. `source_map.csv` / `source_map.xlsx`：信息源管理表。
+1. `source_map.csv`：信息源管理表（唯一格式）。
 2. 公开来源：政策、技术、公司公告、交易所公告、产业新闻。
-3. 手工融资清单：用户从企查查、天眼查、IT 桔子等导出的融资/工商变更数据。
+3. 手工融资清单（**两份**）：境内融资清单（RMB 原值，含「境内」/domestic）、境外融资清单（USD 原值，含「境外」/「海外」/overseas/global/foreign）。两份均为企查查全行业全量数据，需要先按 `reporting-playbook.md` 的"全行业融资清单筛选"段做行业筛选。
 4. 历史数据库：过往事件库、公司库、历史周报。
 
 处理层：
@@ -32,7 +32,7 @@
 
 公开信息扫描的最低输入：
 
-- 信息源地图：`source_map.csv` 或 `source_map.xlsx`。
+- 信息源地图：`source_map.csv`（唯一格式）。
 - 时间窗口：开始日期和结束日期（详见下文"时间窗口规则"）。
 
 #### 时间窗口规则（强约束）
@@ -54,13 +54,18 @@
 
 完整周报系统的额外输入：
 
-- 手工融资导出：完整周报的必要输入。文件名应包含 `企查查`、`融资`、`工商`、`qcc`、`financing`、`funding` 等关键词，格式为 `.xlsx`、`.csv` 或 `.tsv`。
+- 手工融资导出（**两份缺一不可**）：
+  - **境内融资清单**：文件名包含「境内」或 `domestic` + `融资`/`企查查`/`工商`/`qcc`/`financing`/`funding`/`股东` 等关键词，金额单位人民币原值。
+  - **境外融资清单**：文件名包含「境外」「海外」、`overseas` / `global` / `foreign` + 上述融资关键词，金额单位美元原值。
+  - 格式 `.xlsx`、`.csv` 或 `.tsv`；两份均为企查查全行业全量数据。
 - 历史事件库：`event_database.xlsx` 或 `event_database.csv`。
 - 过往周报：Markdown、DOCX、PDF 或历史周报文件夹。
 
-如果没有手工融资清单，提示：
+如果两份融资清单中任一缺失，提示：
 
-`缺少企查查/融资/工商变更导出文件，无法生成完整融资模块和完整周报。请把导出的融资 list 放入本周文件夹；如果本轮只做公开信息草稿，请明确确认跳过 Manual_Import。`
+`缺少 <境内/境外> 融资清单，无法生成对应侧的完整融资模块。请把企查查导出的 <境内/境外> 融资 list 放入本周文件夹（文件名含相应关键词）；如果本轮只做公开信息草稿且明确放弃该侧融资模块，请确认。`
+
+入库前必须按 `reporting-playbook.md` 的"全行业融资清单筛选"段做行业筛选预处理；不允许把全量原表直接灌进事件库。
 
 ### 阶段 1：扫描计划
 
@@ -80,11 +85,13 @@
 - 美国 × 融资
 - 其他国家 S/A 级例外池
 
-搜索关键词必须覆盖 `source_map_rules_中文版.md` 中的中英文太空算力关键词。
+搜索关键词必须覆盖 `source_map_rules.md` 中的中英文太空算力关键词。
 
 ### 阶段 2：事件池
 
 所有发现先进入事件表，再写周报。不要直接从搜索结果写正文。
+
+公开扫描命中的事件（Pass A/B/C）必须 100% 全员入库（参 SKILL.md 阶段 2 全员入库硬规定）；**手工融资清单需先做行业筛选**——境内/境外两份原表都是全行业全量数据，按 `reporting-playbook.md` 的"全行业融资清单筛选"段判定哪些条目"必入"、"边界"、"直接丢弃"，把通过的条目按 `manual_financing_import_template.csv` 字段写入事件池。
 
 事件库空表头模板见 `event_database_template.csv`。
 
@@ -100,7 +107,7 @@
 | `domain` | Space_Compute、AI、Chip、Commercial_Space；可用分号多选。 |
 | `entity` | 公司、机构、项目、计划或交易主体。 |
 | `event_title` | 简短事实标题。 |
-| `event_summary` | 事实摘要，不写未经验证的判断。 |
+| `event_summary` | 事实摘要，不写未经验证的判断。可容纳同一公告/任务/交易中的多个关键参数，避免把子事实拆成多条事件。 |
 | `source_name` | 主来源名称。 |
 | `source_type` | Official、Company、Industry_Media、Financial_Media、Database、Filing、Exchange、Think_Tank、Research_Institute、Wire_Service、Other。 |
 | `source_url` | 主来源链接；手工导入可填 `N/A`。 |
@@ -136,7 +143,7 @@
 
 ## 手工融资导入
 
-企查查/融资/工商变更清单是完整周报的必要输入。导入后先清洗为以下字段再评分。
+企查查每周提供两份全行业融资清单：境内（RMB 原值）+ 境外（USD 原值），均为完整周报的必要输入。**两份清单都不能直接灌进事件库**——必须先按 `reporting-playbook.md` 的"全行业融资清单筛选"段判定行业归属（必入 / 边界 / 直接丢弃），把通过的条目按下表字段写入事件池，未通过的条目保留原 Excel/CSV 作为审计副本即可。
 
 空表头模板见 `manual_financing_import_template.csv`。
 
@@ -164,7 +171,7 @@ AI 处理步骤：
 5. 结合融资规模、投资方质量、公司赛道、战略相关性和证据强度打分。
 6. 对重点融资事件，尽量用企查查、IT 桔子、36 氪、投资界、公司公告、交易所公告或官方发布中的至少两个来源交叉验证。
 
-如果缺少该清单，不要生成完整融资模块；只能在用户明确授权后生成“公开信息草稿版”，并在报告开头标注手工融资数据缺失。
+如果缺少其中任一份清单（境内或境外），不生成对应侧的完整融资模块；只能在用户明确授权后生成"公开信息草稿版"，并在报告开头标注缺失侧（如"境内手工融资数据缺失"）。
 
 优先级示例：
 
@@ -182,7 +189,7 @@ AI 处理步骤：
 4. 覆盖现有信息源地图没有覆盖的细分方向；
 5. 信息质量高且更新稳定。
 
-新增来源默认进入 `Watch`。只有持续产生有效信号，或本身是官方/监管/交易所来源，才建议升级 `Core`。低价值、转载站和噪音来源进入 `Backup` 或 `Noise`。
+新增来源默认进入 `Watch`。只有持续产生有效信号，或本身是官方/监管/交易所来源，才建议升级 `S_Core` 或 `A_Active`。低价值、转载站、噪音、连续失活来源进入 `Backup`，并在 `notes` 中标注 "noise" / "deprecated" / "merged into <id>"；不再使用 `Noise` 状态枚举。
 
 信息源地图更新建议表：
 
@@ -194,7 +201,7 @@ AI 处理步骤：
 | `source_type` | Official、Company、Media、Database、Filing、Exchange、Think_Tank、Research_Institute、Other。 |
 | `url` | 稳定的来源主页或栏目页。 |
 | `suggested_priority` | S/A/B。 |
-| `suggested_status` | Core、Watch、Backup、Noise。 |
+| `suggested_status` | S_Core、A_Active、Watch、Backup、Manual（与 source_map.csv 的 `tier` 字段保持一致；噪音/转载/失活归 Backup + notes 标注）。 |
 | `reason` | 新增、升级、降级或删除理由。 |
 
 ## 输出模式控制
@@ -211,7 +218,7 @@ AI 处理步骤：
 - 标题块；
 - 核心结论；
 - 按重要性排序的 S/A 级事件；
-- 政策、科技、融资三大模块；
+- 政策、科技、融资三大模块；融资板块（5C.1+5C.2+5C.3）合计条数 **≤ 正文总条数 × 30%**（HARD RULE，详见 `reporting-playbook.md`"融资占比 ≤ 30% HARD RULE"段）；
 - 信息优先级表；
 - 信息源地图更新建议；
 - 下周重点跟踪。

@@ -8,7 +8,6 @@ from pathlib import Path
 
 SOURCE_MAP_NAMES = {
     "source_map.csv",
-    "source_map.xlsx",
 }
 
 EVENT_DB_NAMES = {
@@ -16,7 +15,7 @@ EVENT_DB_NAMES = {
     "event_database.xlsx",
 }
 
-FINANCING_KEYWORDS = [
+FINANCING_BASE_KEYWORDS = [
     "企查查",
     "融资",
     "工商",
@@ -26,6 +25,9 @@ FINANCING_KEYWORDS = [
     "funding",
     "shareholder",
 ]
+
+DOMESTIC_KEYWORDS = ["境内", "domestic"]
+OVERSEAS_KEYWORDS = ["境外", "海外", "overseas", "global", "foreign"]
 
 REPORT_KEYWORDS = [
     "周报",
@@ -78,6 +80,24 @@ def match_keywords(files: list[Path], keywords: list[str], exts: set[str]) -> li
     return matches
 
 
+def split_financing_files(files: list[Path]) -> tuple[list[Path], list[Path], list[Path]]:
+    """返回 (domestic, overseas, ambiguous)。ambiguous 指匹配到融资关键词但
+    没有明确境内/境外标记的文件，由调用方提示用户重命名。"""
+    candidates = match_keywords(files, FINANCING_BASE_KEYWORDS, DATA_EXTS)
+    domestic, overseas, ambiguous = [], [], []
+    for p in candidates:
+        name = p.name.lower()
+        is_domestic = any(k.lower() in name for k in DOMESTIC_KEYWORDS)
+        is_overseas = any(k.lower() in name for k in OVERSEAS_KEYWORDS)
+        if is_domestic and not is_overseas:
+            domestic.append(p)
+        elif is_overseas and not is_domestic:
+            overseas.append(p)
+        else:
+            ambiguous.append(p)
+    return domestic, overseas, ambiguous
+
+
 def main() -> int:
     parser = ChineseArgumentParser(
         description="检查太空算力周报本周工作文件夹中的必要输入。",
@@ -101,18 +121,45 @@ def main() -> int:
     files = list_files(root)
     source_maps = match_names(files, SOURCE_MAP_NAMES)
     event_db = match_names(files, EVENT_DB_NAMES)
-    financing = match_keywords(files, FINANCING_KEYWORDS, DATA_EXTS)
+    domestic_financing, overseas_financing, ambiguous_financing = split_financing_files(files)
+    financing = domestic_financing + overseas_financing + ambiguous_financing
     prior_reports = match_keywords(files, REPORT_KEYWORDS, REPORT_EXTS)
 
     required_missing = []
     optional_missing = []
 
+    fallback_source_map = None
     if not source_maps:
-        required_missing.append("缺少信息源地图：请提供 source_map.csv 或 source_map.xlsx")
-    if not args.allow_missing_financing and not financing:
-        required_missing.append("缺少企查查/融资/工商变更导出文件（.csv/.xlsx/.tsv）")
-    elif not financing:
-        optional_missing.append("未发现手工融资导出文件；当前只允许生成公开信息草稿，不可生成完整周报")
+        skill_root = Path(__file__).resolve().parent.parent
+        candidate = skill_root / "references" / "source_map.csv"
+        if candidate.exists():
+            fallback_source_map = candidate
+        if fallback_source_map is None:
+            required_missing.append("缺少信息源地图：请提供 source_map.csv")
+        else:
+            optional_missing.append(
+                f"本周文件夹未提供 source_map.csv，已 fallback 到 skill 内置：{fallback_source_map.relative_to(skill_root)}"
+            )
+    # 完整版需要境内 + 境外两个融资文件；--allow-missing-financing 才放行。
+    if not args.allow_missing_financing:
+        if not domestic_financing:
+            required_missing.append(
+                "缺少境内融资文件：文件名应包含「境内」或 domestic，并含「融资」或「企查查」等关键词（.csv/.xlsx/.tsv）"
+            )
+        if not overseas_financing:
+            required_missing.append(
+                "缺少境外融资文件：文件名应包含「境外」「海外」、overseas、global 或 foreign，并含「融资」或「企查查」等关键词（.csv/.xlsx/.tsv）"
+            )
+    else:
+        if not domestic_financing:
+            optional_missing.append("未发现境内融资文件；当前只允许生成公开信息草稿，不含境内融资模块")
+        if not overseas_financing:
+            optional_missing.append("未发现境外融资文件；当前只允许生成公开信息草稿，不含境外融资模块")
+    if ambiguous_financing:
+        optional_missing.append(
+            "以下融资文件匹配到融资关键词但未标明境内/境外，请在文件名中加入「境内」或「境外」/overseas 后再跑："
+            + "; ".join(str(p.relative_to(root)) for p in ambiguous_financing)
+        )
     if args.require_history and not event_db and not prior_reports:
         required_missing.append("缺少历史输入：请提供 event_database.csv/.xlsx 或过往周报")
     elif not event_db:
@@ -123,7 +170,11 @@ def main() -> int:
         "folder": str(root),
         "found": {
             "source_map": rel(source_maps, root),
+            "source_map_fallback": str(fallback_source_map) if fallback_source_map else "",
             "manual_financing_import": rel(financing, root),
+            "manual_financing_domestic": rel(domestic_financing, root),
+            "manual_financing_overseas": rel(overseas_financing, root),
+            "manual_financing_ambiguous": rel(ambiguous_financing, root),
             "event_database": rel(event_db, root),
             "prior_reports": rel(prior_reports, root),
         },
@@ -134,10 +185,26 @@ def main() -> int:
 
     if required_missing:
         result["next_prompt"] = "请先补齐 required_missing 中列出的文件。缺少企查查/融资/工商变更导出时，不生成完整融资模块；若本轮只做公开信息草稿，请重新运行并加 --allow-missing-financing。"
-    elif optional_missing:
-        result["next_prompt"] = "可以继续公开信息草稿；如需完整周报或历史去重，请补齐 optional_missing 中列出的文件。"
     else:
-        result["next_prompt"] = "输入文件齐备，可以进入阶段 1：生成本周扫描计划。"
+        # 仅 fallback 到内置 source_map 不影响完整版生成；缺融资才会降级到草稿。
+        domestic_ok = bool(domestic_financing)
+        overseas_ok = bool(overseas_financing)
+        if args.allow_missing_financing and not (domestic_ok and overseas_ok):
+            missing_side = []
+            if not domestic_ok:
+                missing_side.append("境内")
+            if not overseas_ok:
+                missing_side.append("境外")
+            base = (
+                f"本轮跳过 {'/'.join(missing_side)} 手工融资导入，只能生成公开信息草稿"
+                f"（{'/'.join(missing_side)} 融资模块缺失）。"
+            )
+        else:
+            base = "输入文件齐备，可以进入阶段 1：生成本周扫描计划。"
+        if optional_missing:
+            result["next_prompt"] = base + " optional_missing 中的项不阻塞当前流程，但建议尽量补齐以提升历史去重与覆盖度。"
+        else:
+            result["next_prompt"] = base
 
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if not required_missing else 1

@@ -1,4 +1,0 @@
-interface:
-  display_name: "太空算力产业周报"
-  short_description: "分阶段生成中美太空算力周报"
-  default_prompt: "使用 $space-compute-weekly-intel 检查本周输入文件、建立评分事件库、生成太空算力产业周报，并提出信息源地图更新建议。"

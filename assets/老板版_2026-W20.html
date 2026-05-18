@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中美太空算力周报 · 2026-W20</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ivory: #faf9f5;
+  --ivory-warm: #f0eee6;
+  --ivory-deep: #e3dacc;
+  --ink: #141413;
+  --ink-soft: #3d3d3a;
+  --mid-gray: #b0aea5;
+  --light-gray: #e8e6dc;
+  --terracotta: #d97757;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 32px 64px;
+}
+.masthead {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding-bottom: 24px; border-bottom: 1px solid var(--light-gray); margin-bottom: 40px;
+}
+.masthead h1 {
+  font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 28px;
+  letter-spacing: -0.02em; color: var(--ink);
+}
+.masthead .meta { text-align: right; font-size: 13px; color: var(--ink-soft); line-height: 1.8; }
+.masthead .meta strong { font-family: "JetBrains Mono", monospace; font-weight: 400; color: var(--ink); }
+.scan-note { font-size: 11px; color: var(--mid-gray); font-family: "JetBrains Mono", monospace; margin-top: 4px; }
+
+/* Hero */
+.hero { display: flex; gap: 48px; margin-bottom: 48px; align-items: flex-start; }
+.hero-claim { flex: 1.2; }
+.hero-claim .overline { font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--mid-gray); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.hero-claim h2 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 36px; line-height: 1.15; letter-spacing: -0.025em; color: var(--ink); }
+.hero-claim h2 span { text-decoration: underline; text-decoration-color: var(--terracotta); text-underline-offset: 4px; text-decoration-thickness: 3px; }
+.metrics { flex: 0.8; }
+.metric-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--light-gray); font-size: 13px; }
+.metric-row .label { color: var(--ink-soft); }
+.metric-row .value { font-family: "JetBrains Mono", monospace; font-weight: 400; color: var(--ink); }
+
+/* Dark feature card */
+.dark-card {
+  background: var(--ink); color: var(--ivory); padding: 36px 40px; margin-bottom: 48px;
+  border-radius: 2px;
+}
+.dark-card .overline { font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--mid-gray); text-transform: uppercase; letter-spacing: 0.08em; }
+.dark-card h3 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.2; margin: 12px 0 16px; letter-spacing: -0.015em; }
+.dark-card p { font-size: 14px; color: var(--mid-gray); line-height: 1.7; margin-bottom: 10px; }
+.dark-card .source { font-size: 11px; color: rgba(176,174,165,0.5); margin-top: 16px; }
+
+/* Section headers */
+.section-title { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 20px; color: var(--ink); margin: 40px 0 20px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); letter-spacing: -0.01em; }
+
+/* Three threads */
+.threads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-bottom: 48px; }
+.thread h4 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 16px; margin-bottom: 12px; color: var(--ink); }
+.thread .item { font-size: 13px; color: var(--ink-soft); line-height: 1.6; padding: 8px 0; border-bottom: 1px solid var(--light-gray); }
+.thread .item strong { color: var(--ink); }
+
+/* Event cards */
+.events { display: grid; grid-template-columns: 1fr; gap: 24px; margin-bottom: 48px; }
+.card {
+  background: var(--ivory-warm); padding: 28px 32px; border-radius: 2px;
+  border-left: 3px solid var(--terracotta);
+}
+.card .meta-row { font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--mid-gray); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+.card h3 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 17px; line-height: 1.3; margin-bottom: 14px; color: var(--ink); letter-spacing: -0.01em; }
+.card .body { font-size: 13px; color: var(--ink-soft); line-height: 1.75; }
+.card .body b { color: var(--ink); }
+.card .source { font-family: "JetBrains Mono", monospace; font-size: 14px; color: var(--ink-soft); margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--light-gray); }
+.card .source a { color: var(--ink-soft); text-decoration: underline; text-decoration-color: currentColor; transition: color 0.15s ease; }
+.card .source a:hover { color: var(--terracotta); }
+.card .source a:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+.dark-card .source a { color: var(--ivory); }
+.dark-card .source a:hover { color: var(--terracotta); }
+
+/* Evidence stack card variant */
+.evidence-stack { border-left-color: var(--ink); background: var(--ivory); border: 1px solid var(--light-gray); }
+.evidence-stack .bullets { margin: 8px 0 0 0; padding: 0; list-style: none; }
+.evidence-stack .bullets li { font-size: 12px; padding: 5px 0; border-bottom: 1px solid var(--light-gray); display: flex; gap: 8px; }
+.evidence-stack .bullets li .src { font-family: "JetBrains Mono", monospace; font-size: 9px; color: var(--mid-gray); white-space: nowrap; min-width: 50px; }
+
+/* Capital strip card */
+.capital-strip { border-left-color: var(--terracotta); background: var(--ivory); border: 1px solid var(--light-gray); }
+.capital-strip .cap-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--light-gray); font-size: 13px; }
+.capital-strip .cap-amount { font-family: "JetBrains Mono", monospace; font-weight: 400; color: var(--ink); min-width: 100px; }
+
+/* Timeline card */
+.timeline-card { border-left: none; background: var(--ivory); border: 1px solid var(--light-gray); }
+.timeline-card .tl-row { display: flex; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--light-gray); font-size: 13px; }
+.timeline-card .tl-date { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--mid-gray); min-width: 42px; }
+
+/* Financing summary */
+.fin-summary { font-size: 13px; color: var(--ink-soft); line-height: 1.8; padding: 20px 0; margin-bottom: 48px; border-top: 1px solid var(--light-gray); border-bottom: 1px solid var(--light-gray); }
+
+/* Bottom action memo */
+.action-memo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 48px; padding-top: 32px; border-top: 2px solid var(--ink); }
+.action-memo h4 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 16px; margin-bottom: 16px; color: var(--ink); }
+.action-memo .item { font-size: 13px; color: var(--ink-soft); line-height: 1.6; padding: 10px 0; border-bottom: 1px solid var(--light-gray); }
+
+/* Colophon */
+.colophon { text-align: center; font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--mid-gray); margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--light-gray); }
+</style>
+</head>
+<body>
+
+<!-- Design direction: refined industrial intelligence dossier -->
+<header class="masthead">
+  <div><h1>中美太空算力周报</h1></div>
+  <div class="meta">
+    <strong>2026-W20</strong><br>
+    2026.05.09 – 2026.05.16<br>
+    Compiled 2026.05.17
+    <div class="scan-note">Pass A/B/C 全量完成 · 事件池 114 · 融资占比 27%</div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-claim">
+    <div class="overline">Lead Claim</div>
+    <h2>轨道数据中心赛道<span>中美同步加速</span>，太空算力从概念验证进入资本化阶段</h2>
+  </div>
+  <div class="metrics">
+    <div class="metric-row"><span class="label">事件池</span><span class="value">114</span></div>
+    <div class="metric-row"><span class="label">正文</span><span class="value">73</span></div>
+    <div class="metric-row"><span class="label">融资占比</span><span class="value">27%</span></div>
+    <div class="metric-row"><span class="label">S/A 级</span><span class="value">17</span></div>
+    <div class="metric-row"><span class="label">政策·科技·融资</span><span class="value">22·43·14</span></div>
+  </div>
+</section>
+
+<!-- Lead dark card: 光计算卫星 -->
+<div class="dark-card">
+  <div class="overline">S · 科技 · 中国 · 05/15</div>
+  <h3>全球首颗光计算卫星启动：光电融合AI推理将进入太空</h3>
+  <p>东方天算与光本位科技在上海成立天基光计算创新中心，启动全球首颗光计算卫星和首个天基光计算载荷联合研制。光计算载荷单卡算力300 TOPS，以光子为计算和传输载体，可支撑在轨AI推理、星上大模型运行。长三角天基计算创新联合体同步启动，汇聚上交大、阿里云、沐曦等20余家单位，聚焦抗辐照计算芯片、太空计算云平台等七大方向。</p>
+  <p>光计算在太空具备功耗低、带宽高、抗电磁干扰等天然优势，若在轨验证成功，将为太空算力开辟颠覆性技术路线。</p>
+  <div class="source"><a href="https://web.shobserver.com/staticsg/research/light-computing-satellite" target="_blank" rel="noopener noreferrer">Source: 上观新闻 ↗</a></div>
+</div>
+
+<h2 class="section-title">三条主线</h2>
+
+<div class="threads">
+  <div class="thread">
+    <h4>政策</h4>
+    <div class="item"><strong>FCC批准SpaceX $170亿EchoStar频谱交易</strong><br>史上最大卫星频谱交易，释放115MHz中频频谱用于D2D网络</div>
+    <div class="item"><strong>BIS预算翻倍至$4.5亿+MATCH Act</strong><br>AI芯片出口管制从行政令走向立法化和长期制度化</div>
+    <div class="item"><strong>AT&T/T-Mobile/Verizon成立D2D联合体</strong><br>美国三大运营商首次联合推进卫星直连终端标准化</div>
+    <div class="item"><strong>工信部启动卫星频谱第三方评估</strong><br>中国星座频谱协调从行政主导走向制度化</div>
+  </div>
+  <div class="thread">
+    <h4>科技</h4>
+    <div class="item"><strong>Starship V3定档5.19首飞</strong><br>33台Raptor 3引擎+Pad 2，轨道数据中心的关键运力平台</div>
+    <div class="item"><strong>Nvidia Space-1太空计算模块</strong><br>GPU巨头正式进入轨道AI赛道，首单Cowboy Space</div>
+    <div class="item"><strong>国星宇航太空AI全链条验证</strong><br>Qwen3/UI-TARS在轨部署→推理→地面调用全流程打通</div>
+    <div class="item"><strong>力箭一号百星入轨</strong><br>中国民商火箭首次百星，年产30发/每周一发</div>
+  </div>
+  <div class="thread">
+    <h4>融资</h4>
+    <div class="item"><strong>Cerebras IPO $55.5亿</strong><br>2026年全球最大IPO，首日涨68%，市值$660亿</div>
+    <div class="item"><strong>SpaceX IPO $1.75万亿</strong><br>最早6.12纳斯达克上市，人类历史最大IPO</div>
+    <div class="item"><strong>Cowboy Space $2.75亿B轮</strong><br>轨道数据中心+火箭，Nvidia Space-1首单客户</div>
+    <div class="item"><strong>国星宇航三递招股书</strong><br>冲刺"太空AI第一股"，投后估值115.54亿元</div>
+  </div>
+</div>
+
+<h2 class="section-title">核心事件</h2>
+
+<div class="events">
+
+<!-- Card 1: Starship V3 - Lead signal card -->
+<div class="card">
+  <div class="meta-row">S · 科技 · 美国 · 05/12</div>
+  <h3>SpaceX Starship V3 Flight 12 定档5月19日首飞</h3>
+  <div class="body">
+    <b>判断</b> Starship V3是SpaceX迄今最大最强版本：Super Heavy V3配备33台Raptor 3引擎（5月7日完成全时长静态点火），启用新建Pad 2发射台。这是Starship自2025年10月以来首次飞行，V3的成功将直接决定轨道数据中心和Starlink V3星座的部署节奏。<br><br>
+    <b>影响</b> V3是NASA Artemis月球着陆器的运力基础，也是SpaceX轨道数据中心（与谷歌谈判中）的唯一发射平台。若首飞成功，NASA Artemis时间线将实质性压缩；若失败，整个太空算力的部署时间表将后移。<br><br>
+    <b>对我们的意义</b> Starship V3首飞成败是全球太空经济2026年最重要的单一事件，直接影响太空算力供应链的估值体系和投资节奏。<br><br>
+    <b>后续跟踪</b> 5月19日发射窗口天气/FAA许可；首飞结果和V3系统验证数据。
+  </div>
+  <div class="source"><a href="https://spacenews.com/spacex-sets-date-for-first-starship-version-3-launch/" target="_blank" rel="noopener noreferrer">Source: SpaceNews ↗</a></div>
+</div>
+
+<!-- Card 2: FCC Spectrum - Evidence stack -->
+<div class="card evidence-stack">
+  <div class="meta-row">S · 政策 · 美国 · 05/12</div>
+  <h3>FCC批准SpaceX $170亿频谱交易 + D2D频谱共享框架</h3>
+  <ul class="bullets">
+    <li><span class="src">FCC 05/12</span> SpaceX以$170亿从EchoStar收购AWS-4/AWS-H/AWS-3频谱（约65MHz中频频谱），用于Starlink D2D</li>
+    <li><span class="src">FCC 05/12</span> D2D频谱共享框架规则发布，统一卫星直连终端服务频谱使用标准</li>
+    <li><span class="src">FCC 05/12</span> SpaceX D2D计划部署最多15,000颗卫星，最低轨道226km</li>
+    <li><span class="src">Carr声明</span> 两笔交易合计超$400亿，计划至2027年底释放约300MHz频谱</li>
+    <li><span class="src">AT&T JV 05/14</span> 同日AT&T/T-Mobile/Verizon宣布成立D2D联合体应对竞争</li>
+  </ul>
+  <div class="source"><a href="https://www.fcc.gov/document/fcc-approves-spacex-acquisition-spectrum-echostar" target="_blank" rel="noopener noreferrer">Source: FCC ↗</a></div>
+</div>
+
+<!-- Card 3: Cerebras IPO - Capital strip -->
+<div class="card capital-strip">
+  <div class="meta-row">S · 融资 · 美国 · 05/14</div>
+  <h3>Cerebras Systems纳斯达克IPO：AI芯片赛道最大IPO</h3>
+  <div class="cap-row"><span>IPO定价</span><span class="cap-amount">$185/股</span></div>
+  <div class="cap-row"><span>募资总额</span><span class="cap-amount">$55.5亿</span></div>
+  <div class="cap-row"><span>首日开盘</span><span class="cap-amount">$350 (+89%)</span></div>
+  <div class="cap-row"><span>首日收盘市值</span><span class="cap-amount">$660亿</span></div>
+  <div class="cap-row"><span>认购倍数</span><span class="cap-amount">25x+</span></div>
+  <div class="cap-row"><span>核心客户</span><span class="cap-amount">OpenAI · AWS</span></div>
+  <div class="cap-row"><span>关键技术</span><span class="cap-amount">WSE-3 5nm · 125 PFLOPS</span></div>
+  <div class="source"><a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001844517&type=S-1" target="_blank" rel="noopener noreferrer">Source: SEC EDGAR ↗</a></div>
+</div>
+
+<!-- Card 4: 国星宇航太空AI -->
+<div class="card">
+  <div class="meta-row">S · 科技 · 中国 · 05/14</div>
+  <h3>国星宇航三递招股书：全球首个太空计算全链条验证完成</h3>
+  <div class="body">
+    <b>判断</b> 国星宇航已完成从概念到商业闭环的太空计算全链条验证：阿里Qwen3大模型在轨部署→字节UI-TARS多模态在轨图片推理→地面机器人调用太空算力（通过信通院19项全测）。AI载荷完成七代迭代，最新≥10POPS，计划2026年发射8颗AI智算卫星。<br><br>
+    <b>影响</b> 这是全球首个走完'部署-推理-调用'太空计算全链条的公司，标志太空算力从概念验证进入商业化阶段。IPO若成功将为全球太空AI公司提供估值标尺。<br><br>
+    <b>对我们的意义</b> 太空算力核心标的IPO进展直接影响板块估值体系和融资环境，国星宇航的'星算'计划（2800颗AI卫星）构成了赛道天花板。<br><br>
+    <b>后续跟踪</b> 港交所聆讯进度；2026年8颗AI智算卫星发射时间表。
+  </div>
+  <div class="source"><a href="https://www.hkexnews.hk/listedco/listconews/sehk/2026/0514/guoxing-yuhang.htm" target="_blank" rel="noopener noreferrer">Source: 港交所 ↗</a></div>
+</div>
+
+<!-- Card 5: Nvidia Space-1 -->
+<div class="card">
+  <div class="meta-row">S · 科技 · 美国 · 05/12</div>
+  <h3>Nvidia推出Space-1 Vera Rubin太空计算模块，正式进入轨道AI赛道</h3>
+  <div class="body">
+    <b>判断</b> Nvidia发布专为LEO轨道AI基础设施设计的Space-1 Vera Rubin模块，首单客户为Cowboy Space的Stampede轨道数据中心星座。这是全球最大GPU公司首次以专用产品进入太空计算市场。<br><br>
+    <b>影响</b> Nvidia入局意味着太空算力从"航天专用小众市场"升级为"AI基础设施的自然延伸"。Space-1模块将Nvidia的CUDA生态带入轨道，大幅降低太空AI应用的软件迁移成本。<br><br>
+    <b>对我们的意义</b> Nvidia进入太空赛道验证了轨道数据中心作为AI算力下一个前沿的商业逻辑，需密切关注其与更多太空算力公司的合作和产品路线图。<br><br>
+    <b>后续跟踪</b> Space-1模块在Cowboy Space Stampede星座的在轨时间表；其他潜在客户公告。
+  </div>
+  <div class="source"><a href="https://www.viasatellite.com/2026/05/12/nvidia-space-1-vera-rubin-leo-data-center/" target="_blank" rel="noopener noreferrer">Source: Via Satellite ↗</a></div>
+</div>
+
+<!-- Card 6: SpaceX+Google -->
+<div class="card timeline-card">
+  <div class="meta-row">S · 科技 · 美国 · 05/13</div>
+  <h3>Space×Google轨道数据中心：发射谈判 + IPO + Starship首飞 = 三线并进</h3>
+  <div class="tl-row"><span class="tl-date">05/13</span> SpaceX与谷歌就轨道数据中心发射进行初步谈判，谷歌同时接触其他火箭公司</div>
+  <div class="tl-row"><span class="tl-date">05/12</span> Starship V3 Flight 12定档5/19首飞——轨道数据中心唯一运力平台</div>
+  <div class="tl-row"><span class="tl-date">05/14</span> SpaceX IPO最早6/12纳斯达克上市，估值$1.75万亿，代码SPCX</div>
+  <div class="tl-row"><span class="tl-date">05/06</span> Anthropic与SpaceX达成计算合作协议</div>
+  <div class="source"><a href="https://fortune.com/2026/05/14/spacex-ipo-nasdaq-listing-spcx/" target="_blank" rel="noopener noreferrer">Source: Fortune ↗</a></div>
+</div>
+
+<!-- Card 7: Cowboy Space -->
+<div class="card capital-strip">
+  <div class="meta-row">S · 融资 · 美国 · 05/11</div>
+  <h3>Cowboy Space (原Aetherflux) $2.75亿B轮：轨道数据中心新玩家</h3>
+  <div class="cap-row"><span>轮次/金额</span><span class="cap-amount">B轮 $2.75亿</span></div>
+  <div class="cap-row"><span>估值</span><span class="cap-amount">$20亿</span></div>
+  <div class="cap-row"><span>领投方</span><span class="cap-amount">Index Ventures</span></div>
+  <div class="cap-row"><span>战略合作</span><span class="cap-amount">Nvidia Space-1</span></div>
+  <div class="cap-row"><span>创始人</span><span class="cap-amount">Baiju Bhatt (Robinhood联创)</span></div>
+  <div class="cap-row"><span>方向</span><span class="cap-amount">轨道数据中心+火箭</span></div>
+  <div class="source"><a href="https://www.wsj.com/articles/cowboy-space-aetherflux-275m-orbital-data-center" target="_blank" rel="noopener noreferrer">Source: WSJ ↗</a></div>
+</div>
+
+</div>
+
+<!-- Financing summary -->
+<div class="fin-summary">
+  <strong>融资其余条目</strong>&ensp;本周境内融资清单另含芯片/半导体6条、商业航天4条、AI算力相关11条，单笔规模区间数千万元–数亿元。境外融资清单另含芯片/AI相关14条，单笔规模区间$220万–$21亿（Isomorphic Labs B轮）。国内芯驰科技C轮约$1亿、昆仑芯科创板IPO辅导（估值210亿元）、象帝先GPU融资启动IPO准备。美国Iridium $5.2亿收购Aireon、Intuitive Machines收购Goonhilly Earth Station、York Space收购ALL.SPACE。详见数据库版5C.1/5C.2/5C.3。
+</div>
+
+<!-- Bottom action memo -->
+<div class="action-memo">
+  <div>
+    <h4>机会</h4>
+    <div class="item">Starship V3首飞（5/19）若成功将引爆全球太空经济板块，关注供应链标的和SpaceX IPO概念股</div>
+    <div class="item">光计算卫星+长三角天基计算联合体打开光电融合太空AI新赛道，关注在轨验证里程碑</div>
+    <div class="item">国内商业航天IPO窗口持续打开（国星宇航/微纳星空/昆仑芯/象帝先），关注上市时间表和定价</div>
+    <div class="item">Nvidia进入太空赛道降低轨道AI应用开发门槛，关注CUDA-in-Space生态扩展</div>
+  </div>
+  <div>
+    <h4>风险</h4>
+    <div class="item">Starship V3首飞若失败将延迟轨道数据中心和Artemis时间线，冲击太空算力估值</div>
+    <div class="item">BIS预算翻倍+MATCH Act推进可能进一步收紧AI芯片对华供应，影响国产星载AI芯片制程可获得性</div>
+    <div class="item">FERC 6月大负荷互联规则若将数据中心成本社会化，可能引发更多州级反数据中心立法</div>
+  </div>
+  <div>
+    <h4>下周必须看</h4>
+    <div class="item">SpaceX Starship V3 Flight 12 5/19首飞直播和结果（最关键单一事件）</div>
+    <div class="item">SpaceX S-1招股书公开和IPO路演启动</div>
+    <div class="item">国星宇航港交所聆讯结果</div>
+    <div class="item">Blue Origin New Glenn异常调查结论和复飞时间表</div>
+  </div>
+</div>
+
+<div class="colophon">
+中美太空算力周报 · 2026-W20 · Compiled 2026.05.17 · Internal use
+</div>
+
+</body>
+</html>
